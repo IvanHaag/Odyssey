@@ -3,7 +3,7 @@ import { haversineKm, simplifyLine } from './geo'
 import { pairKey } from './itinerary'
 
 /** Seconds a day takes in the replay at normal speed (days without driving go faster). */
-export const REPLAY_SECONDS_PER_DAY = 10
+export const REPLAY_SECONDS_PER_DAY = 12
 /** A day with no driving (a free day at a base) lasts this share of a day with driving. */
 export const FREE_DAY_SHARE = 0.35
 /** Share of a day spent before the trace starts (camera moves to the day) and after it ends (a pause). */
@@ -83,6 +83,8 @@ export type ReplayFrame = {
   dayIndex: number
   /** Progress through the current day, 0..1. */
   dayProgress: number
+  /** How much of the day's trace is drawn, 0..1 (eased; 0 during the lead, 1 during the pause). */
+  draw: number
   /** Segments drawn in full (trip-wide count, from the first). */
   doneCount: number
   /** The segment being drawn, cut at the current position. */
@@ -131,7 +133,7 @@ export function replayFrame(replay: Replay, position: number): ReplayFrame {
   const reached = new Set<string>()
   const reachedToday = new Set<string>()
   if (replay.startId) reached.add(replay.startId)
-  if (n === 0) return { dayIndex: 0, dayProgress: 0, doneCount: 0, head: null, point: null, odometerKm: 0, reached, reachedToday, ended: true }
+  if (n === 0) return { dayIndex: 0, dayProgress: 0, draw: 0, doneCount: 0, head: null, point: null, odometerKm: 0, reached, reachedToday, ended: true }
 
   const ended = position >= n
   const dayIndex = Math.min(n - 1, Math.max(0, Math.floor(position)))
@@ -175,7 +177,7 @@ export function replayFrame(replay: Replay, position: number): ReplayFrame {
     break
   }
   if (day.plan.kind === 'travel' && day.segments.length === 0) reached.add(day.plan.to.id)
-  return { dayIndex, dayProgress, doneCount, head, point, odometerKm, reached, reachedToday, ended }
+  return { dayIndex, dayProgress, draw, doneCount, head, point, odometerKm, reached, reachedToday, ended }
 }
 
 function lastKm(replay: Replay, dayIndex: number) {

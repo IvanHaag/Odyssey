@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { Layer, Marker, Source, useMap } from 'react-map-gl/maplibre'
+import { LngLat } from 'maplibre-gl'
 import { bounds } from '../lib/geo'
 import { dayDuration, REPLAY_SECONDS_PER_DAY, replayFrame, type Replay } from '../lib/replay'
 
@@ -17,7 +18,9 @@ type Props = {
   onClose: () => void
 }
 
-const SPEEDS = [5, 10, 15, 20, 30]
+const SPEEDS = [5, 8, 10, 12, 15, 20, 30]
+/** Zoom at the start and end of each day (closer if the whole day already fits closer). */
+const CLOSE_ZOOM = 11
 const MAIN = '#0369a1'
 const DAY = '#0d9488'
 
@@ -58,22 +61,40 @@ export function TripReplay({ replay, stops, controlsHost, onDay, onClose }: Prop
   const f = replayFrame(replay, position)
   const day = replay.days[f.dayIndex]
 
-  // Camera: frame each day as it starts, and the whole trip at the end.
-  const cameraKey = f.ended ? 'end' : String(f.dayIndex)
-  useEffect(() => {
-    if (!map || !day) return
-    const pts = f.ended
-      ? replay.segments.flatMap((s) => s.coords)
-      : day.segments.length
-        ? day.segments.flatMap((s) => s.coords)
-        : [[day.plan.to.lng, day.plan.to.lat]]
+  // Camera, per day: close in on the start, pull back to the whole day by the middle of the drive, and close
+  // in again on the end, at the same zoom as the start. The whole trip is framed at the end of the replay.
+  const overview = useMemo(() => {
+    if (!map || !day) return null
+    const pts = day.segments.flatMap((s) => s.coords)
     const b = bounds(pts.map(([lng, lat]) => ({ lng, lat })))
-    if (!b) return
-    if (pts.length > 1) map.fitBounds(b, { padding: { top: 60, bottom: 240, left: 60, right: 60 }, maxZoom: 11, duration: 900 })
-    else map.easeTo({ center: [day.plan.to.lng, day.plan.to.lat], zoom: Math.max(map.getZoom(), 9), duration: 900 })
-    // Only when the day changes, not every frame.
+    if (!b || pts.length < 2) return null
+    const cam = map.cameraForBounds(b, { padding: { top: 60, bottom: 240, left: 60, right: 60 }, maxZoom: CLOSE_ZOOM })
+    return cam?.center && cam.zoom != null ? { center: LngLat.convert(cam.center), zoom: cam.zoom } : null
+  }, [map, day])
+
+  useEffect(() => {
+    if (!map || !day || f.ended) return
+    const here = f.point ?? [day.plan.to.lng, day.plan.to.lat]
+    if (!overview) {
+      map.jumpTo({ center: here, zoom: CLOSE_ZOOM })
+      return
+    }
+    // 0 at the start and end of the drive, 1 in the middle.
+    const w = Math.sin(Math.PI * f.draw)
+    const close = Math.max(overview.zoom, CLOSE_ZOOM)
+    map.jumpTo({
+      center: [here[0] + (overview.center.lng - here[0]) * w, here[1] + (overview.center.lat - here[1]) * w],
+      zoom: close + (overview.zoom - close) * w,
+    })
+    // Follows the clock; other values change with it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [map, cameraKey])
+  }, [map, position, overview])
+
+  useEffect(() => {
+    if (!map || !f.ended) return
+    const b = bounds(replay.segments.flatMap((s) => s.coords).map(([lng, lat]) => ({ lng, lat })))
+    if (b) map.fitBounds(b, { padding: { top: 60, bottom: 240, left: 60, right: 60 }, maxZoom: CLOSE_ZOOM, duration: 1200 })
+  }, [map, f.ended, replay])
 
   const dayNumber = day?.plan.number
   useEffect(() => {

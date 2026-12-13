@@ -85,7 +85,11 @@
     "collapse": "Hide day trips",
     "approxRoute": "approx. time",
     "approxRouteHint": "No car route in the map data (often a park gate or toll), so the line follows the road using walking data and the time is an estimate.",
-    "addStopHint": "Search above the map, or click the map, to add a stop. Drag ⠿ to reorder."
+    "addStopHint": "Search above the map, or click the map, to add a stop. Drag ⠿ to reorder.",
+    "tab": {
+      "days": "Days",
+      "stops": "Stops"
+    }
   },
   "search": {
     "placeholder": "Search places, businesses…",
@@ -204,5 +208,20 @@
     },
     "viaHint": "Click the map where the route should pass; it will be routed through those points. Drag a point to move it, click it to remove it.",
     "drawHint": "Click the map to draw the road point by point, from {{from}} toward {{to}}. Use it where there is no route in the map data (ferries, tracks). Drag a point to move it, click it to remove it."
+  },
+  "days": {
+    "day": "Day {{n}}",
+    "via": "via",
+    "stayIn": "In {{place}}",
+    "dayTrip": "Day trip",
+    "from": "from {{place}}",
+    "freeDay": "Free day, no day trip planned.",
+    "sleepIn": "Sleep in {{place}}",
+    "fewerNights": "One night fewer",
+    "moreNights": "One more night",
+    "moveDayTrip": "Move this day trip to another day",
+    "empty": "Add stops to see the trip day by day.",
+    "legsMissing_one": "{{count}} leg without route",
+    "legsMissing_other": "{{count}} legs without route"
   }
 }

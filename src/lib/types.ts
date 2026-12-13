@@ -36,6 +36,8 @@ export type DayTrip = {
   title: string | null
   day: string | null
   notes: string | null
+  /** Day of the stay at the base (0 = arrival day); null = placed automatically. */
+  stay_day: number | null
 }
 
 export type TripWithStops = Trip & {

@@ -3,7 +3,7 @@ import { supabase } from './supabase'
 import type { DayTrip, Group, Leg, NewStop, Stop, Trip, TripWithStops } from './types'
 
 const STOP_COLUMNS = 'id, trip_id, position, name, place_label, lng, lat, kind, nights, notes, day_trip_id'
-const DAY_TRIP_COLUMNS = 'id, trip_id, base_stop_id, position, title, day, notes'
+const DAY_TRIP_COLUMNS = 'id, trip_id, base_stop_id, position, title, day, notes, stay_day'
 export const LEG_COLUMNS = 'id, trip_id, from_stop_id, to_stop_id, route_mode, path, distance_m, duration_s, provider, computed_at, error, via'
 
 function check<T>({ data, error }: { data: T | null; error: { message: string } | null }): T {
@@ -230,8 +230,12 @@ export function useCreateDayTrip(tripId: string) {
 export function useUpdateDayTrip(tripId: string) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async ({ id, ...patch }: Partial<Pick<DayTrip, 'title' | 'day' | 'notes'>> & { id: string }) => {
+    mutationFn: async ({ id, ...patch }: Partial<Pick<DayTrip, 'title' | 'day' | 'notes' | 'stay_day'>> & { id: string }) => {
       check(await supabase.from('day_trips').update(patch).eq('id', id))
+    },
+    onMutate: async ({ id, ...patch }) => {
+      await qc.cancelQueries({ queryKey: keys.dayTrips(tripId) })
+      qc.setQueryData<DayTrip[]>(keys.dayTrips(tripId), (old) => old?.map((d) => (d.id === id ? { ...d, ...patch } : d)))
     },
     onSettled: () => void qc.invalidateQueries({ queryKey: keys.dayTrips(tripId) }),
   })

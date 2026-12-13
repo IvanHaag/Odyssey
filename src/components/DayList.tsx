@@ -1,0 +1,167 @@
+import { useTranslation } from 'react-i18next'
+import type { DayPlan } from '../lib/days'
+import { formatDuration, formatKm } from '../lib/format'
+import { pairKey } from '../lib/itinerary'
+import type { Leg } from '../lib/types'
+
+type Props = {
+  days: DayPlan[]
+  legs: Leg[]
+  labels: Map<string, string>
+  selectedDay: number | null
+  onSelectDay: (day: number | null) => void
+  onNights: (stopId: string, nights: number) => void
+  onDayTripDay: (dayTripId: string, stayDay: number) => void
+}
+
+/** Distance and driving time over a day's legs; `missing` counts legs without a route yet. */
+function dayTotals(day: DayPlan, legs: Leg[]) {
+  const byPair = new Map(legs.map((l) => [pairKey(l.from_stop_id, l.to_stop_id), l]))
+  let distance = 0
+  let duration = 0
+  let missing = 0
+  for (const p of day.pairs) {
+    const leg = byPair.get(pairKey(p.from.id, p.to.id))
+    if (leg?.distance_m == null) missing++
+    else {
+      distance += leg.distance_m
+      duration += leg.duration_s ?? 0
+    }
+  }
+  return { distance, duration, missing }
+}
+
+function Badge({ label, dayTrip }: { label: string; dayTrip?: boolean }) {
+  return (
+    <span
+      className={`inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1 text-[10px] font-bold text-white ${
+        dayTrip ? 'bg-teal-600' : 'bg-sky-600'
+      }`}
+    >
+      {label}
+    </span>
+  )
+}
+
+export function DayList({ days, legs, labels, selectedDay, onSelectDay, onNights, onDayTripDay }: Props) {
+  const { t, i18n } = useTranslation()
+  const lang = i18n.resolvedLanguage
+  const dateFmt = new Intl.DateTimeFormat(lang, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
+
+  if (days.length === 0) return <p className="text-sm text-slate-500">{t('days.empty')}</p>
+
+  return (
+    <ol className="space-y-2">
+      {days.map((day) => {
+        const totals = dayTotals(day, legs)
+        const selected = day.number === selectedDay
+        const isLastDay = day.number === days.length
+        const sleepsAt = day.kind === 'travel' && !isLastDay ? day.to : null
+        return (
+          <li
+            key={day.number}
+            className={`cursor-pointer rounded border bg-white p-3 text-sm shadow-sm transition ${
+              selected ? 'border-amber-400 ring-2 ring-amber-300' : 'border-slate-200 hover:border-slate-300'
+            }`}
+            onClick={() => onSelectDay(selected ? null : day.number)}
+          >
+            <div className="flex items-baseline justify-between gap-2">
+              <h3 className="font-semibold">
+                {t('days.day', { n: day.number })}
+                {day.date && <span className="ml-2 font-normal text-slate-500">{dateFmt.format(new Date(`${day.date}T12:00:00Z`))}</span>}
+              </h3>
+              {totals.distance > 0 && (
+                <span className="shrink-0 text-xs text-slate-500">
+                  {formatKm(totals.distance, lang)} · {formatDuration(totals.duration)}
+                  {totals.missing > 0 && ` · ${t('days.legsMissing', { count: totals.missing })}`}
+                </span>
+              )}
+            </div>
+
+            {day.kind === 'travel' && day.from ? (
+              <div className="mt-1 space-y-1">
+                <p className="flex flex-wrap items-center gap-1.5">
+                  <Badge label={labels.get(day.from.id) ?? ''} />
+                  <span className="text-slate-600">{day.from.name}</span>
+                  <span className="text-slate-400">→</span>
+                  <Badge label={labels.get(day.to.id) ?? ''} />
+                  <span className="font-medium">{day.to.name}</span>
+                </p>
+                {day.via.length > 0 && (
+                  <p className="text-xs text-slate-500">
+                    {t('days.via')} {day.via.map((s) => s.name).join(', ')}
+                  </p>
+                )}
+              </div>
+            ) : (
+              <p className="mt-1 flex items-center gap-1.5">
+                <Badge label={labels.get(day.to.id) ?? ''} />
+                <span>{t('days.stayIn', { place: day.to.name })}</span>
+              </p>
+            )}
+
+            {day.dayTrips.map((dt) => (
+              <div key={dt.dayTrip.id} className="mt-2 rounded border-l-4 border-teal-500 bg-teal-50 px-2 py-1.5" onClick={(e) => e.stopPropagation()}>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium uppercase tracking-wide text-teal-800">{t('days.dayTrip')}</span>
+                  {dt.window.length > 1 && (
+                    <select
+                      value={dt.stayDay}
+                      onChange={(e) => onDayTripDay(dt.dayTrip.id, Number(e.target.value))}
+                      aria-label={t('days.moveDayTrip')}
+                      className="rounded border border-teal-300 bg-white px-1 py-0.5 text-xs"
+                    >
+                      {dt.window.map((n, i) => (
+                        <option key={n} value={i}>
+                          {t('days.day', { n })}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </div>
+                <p className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                  {dt.stops.map((s, i) => (
+                    <span key={s.id} className="inline-flex items-center gap-1">
+                      {i > 0 && <span className="text-slate-400">→</span>}
+                      <Badge label={labels.get(s.id) ?? ''} dayTrip />
+                      <span>{s.name}</span>
+                    </span>
+                  ))}
+                  {dt.base.id !== day.to.id && <span className="text-xs text-slate-500">({t('days.from', { place: dt.base.name })})</span>}
+                </p>
+              </div>
+            ))}
+
+            {day.kind === 'stay' && day.dayTrips.length === 0 && <p className="mt-1 text-xs text-slate-500">{t('days.freeDay')}</p>}
+
+            {sleepsAt && (
+              <div className="mt-2 flex items-center gap-2 text-xs text-indigo-800" onClick={(e) => e.stopPropagation()}>
+                <span>☾ {t('days.sleepIn', { place: sleepsAt.name })}</span>
+                <span className="ml-auto inline-flex items-center rounded border border-indigo-200">
+                  <button
+                    type="button"
+                    className="px-2 py-0.5 hover:bg-indigo-50 disabled:opacity-40"
+                    disabled={sleepsAt.nights <= 1}
+                    onClick={() => onNights(sleepsAt.id, sleepsAt.nights - 1)}
+                    aria-label={t('days.fewerNights')}
+                  >
+                    −
+                  </button>
+                  <span className="px-1">{t('trips.nightsCount', { count: sleepsAt.nights })}</span>
+                  <button
+                    type="button"
+                    className="px-2 py-0.5 hover:bg-indigo-50"
+                    onClick={() => onNights(sleepsAt.id, sleepsAt.nights + 1)}
+                    aria-label={t('days.moreNights')}
+                  >
+                    +
+                  </button>
+                </span>
+              </div>
+            )}
+          </li>
+        )
+      })}
+    </ol>
+  )
+}

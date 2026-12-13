@@ -85,7 +85,11 @@
     "collapse": "Ocultar excursiones",
     "approxRoute": "tiempo aprox.",
     "approxRouteHint": "Los datos del mapa no tienen ruta para autos (suele ser una entrada a un parque o un peaje); el trazado sigue el camino y el tiempo es estimado.",
-    "addStopHint": "Buscá arriba del mapa, o hacé clic en el mapa, para agregar una parada. Arrastrá ⠿ para reordenar."
+    "addStopHint": "Buscá arriba del mapa, o hacé clic en el mapa, para agregar una parada. Arrastrá ⠿ para reordenar.",
+    "tab": {
+      "days": "Días",
+      "stops": "Paradas"
+    }
   },
   "search": {
     "placeholder": "Buscar lugares, comercios…",
@@ -204,5 +208,20 @@
     },
     "viaHint": "Hacé clic en el mapa por donde tiene que pasar la ruta; se va a calcular pasando por esos puntos. Arrastrá un punto para moverlo, hacé clic para quitarlo.",
     "drawHint": "Hacé clic en el mapa para dibujar el camino punto por punto, desde {{from}} hacia {{to}}. Sirve donde el mapa no tiene ruta (balsas, huellas). Arrastrá un punto para moverlo, hacé clic para quitarlo."
+  },
+  "days": {
+    "day": "Día {{n}}",
+    "via": "pasando por",
+    "stayIn": "En {{place}}",
+    "dayTrip": "Excursión",
+    "from": "desde {{place}}",
+    "freeDay": "Día libre, sin excursión planeada.",
+    "sleepIn": "Dormir en {{place}}",
+    "fewerNights": "Una noche menos",
+    "moreNights": "Una noche más",
+    "moveDayTrip": "Mover esta excursión a otro día",
+    "empty": "Agregá paradas para ver el viaje día por día.",
+    "legsMissing_one": "{{count}} tramo sin ruta",
+    "legsMissing_other": "{{count}} tramos sin ruta"
   }
 }

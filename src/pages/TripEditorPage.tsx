@@ -4,10 +4,13 @@ import { useCallback, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { AppHeader } from '../components/AppHeader'
-import { Marker, Popup } from 'react-map-gl/maplibre'
+import { Layer, Marker, Popup, Source } from 'react-map-gl/maplibre'
 import { LegDraftLayer, LegRoutePanel } from '../components/LegRouteEditor'
 import { addDraftPoint, legPatch, type LegDraft, type LegEdit } from '../lib/legEdit'
 import { MapSearch, type SearchHit } from '../components/MapSearch'
+import { DayList } from '../components/DayList'
+import { buildDays } from '../lib/days'
+import { bounds } from '../lib/geo'
 import { StopList } from '../components/StopList'
 import { TripMap } from '../components/TripMap'
 import {
@@ -23,6 +26,7 @@ import {
   useStops,
   useTrip,
   useUpdateStop,
+  useUpdateDayTrip,
   useUpdateTrip,
 } from '../lib/api'
 import { bestInsertIndex, haversineKm } from '../lib/geo'
@@ -73,6 +77,9 @@ function Editor({ trip }: { trip: Trip }) {
   const createDayTrip = useCreateDayTrip(trip.id)
   const addStop = useAddStop(trip.id)
   const updateStop = useUpdateStop(trip.id)
+  const updateDayTrip = useUpdateDayTrip(trip.id)
+  const [tab, setTab] = useState<'days' | 'stops'>('days')
+  const [selectedDay, setSelectedDay] = useState<number | null>(null)
   const deleteStop = useDeleteStop(trip.id)
   const reorder = useReorderStops(trip.id)
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -102,6 +109,30 @@ function Editor({ trip }: { trip: Trip }) {
     const leg = legList.find((l) => l.from_stop_id === p.from.id && l.to_stop_id === p.to.id)
     return leg?.path ? [leg.path.coordinates] : []
   })
+
+  const days = buildDays(itinerary, trip.start_date)
+  const dayPlan = selectedDay != null ? days.find((d) => d.number === selectedDay) : undefined
+  const dayPaths = dayPlan
+    ? dayPlan.pairs.map((p) => {
+        const leg = legList.find((l) => l.from_stop_id === p.from.id && l.to_stop_id === p.to.id)
+        return leg?.path?.coordinates ?? [[p.from.lng, p.from.lat], [p.to.lng, p.to.lat]]
+      })
+    : []
+
+  function selectDay(n: number | null) {
+    setSelectedDay(n)
+    const plan = n != null ? days.find((d) => d.number === n) : undefined
+    if (!plan || !map) return
+    const pts = plan.pairs.length
+      ? plan.pairs.flatMap((p) => {
+          const leg = legList.find((l) => l.from_stop_id === p.from.id && l.to_stop_id === p.to.id)
+          return (leg?.path?.coordinates ?? [[p.from.lng, p.from.lat], [p.to.lng, p.to.lat]]).map(([lng, lat]) => ({ lng, lat }))
+        })
+      : [plan.to]
+    const b = bounds(pts)
+    if (b && pts.length > 1) map.fitBounds(b, { padding: 80, maxZoom: 12, duration: 600 })
+    else if (b) map.easeTo({ center: [plan.to.lng, plan.to.lat], zoom: Math.max(map.getZoom(), 10) })
+  }
 
   const editLeg = legEdit ? legById.get(legEdit.legId) : undefined
   const editFrom = editLeg && stopById.get(editLeg.from_stop_id)
@@ -142,7 +173,7 @@ function Editor({ trip }: { trip: Trip }) {
     }
   }
 
-  const error = setLegRoute.error ?? addStop.error ?? updateStop.error ?? deleteStop.error ?? reorder.error ?? moveStop.error ?? createDayTrip.error ?? legs.error ?? dayTrips.error
+  const error = updateDayTrip.error ?? setLegRoute.error ?? addStop.error ?? updateStop.error ?? deleteStop.error ?? reorder.error ?? moveStop.error ?? createDayTrip.error ?? legs.error ?? dayTrips.error
 
   async function addFromMap(lng: number, lat: number) {
     let name = `${lat.toFixed(4)}, ${lng.toFixed(4)}`
@@ -176,31 +207,55 @@ function Editor({ trip }: { trip: Trip }) {
           </p>
 
           <section className="space-y-2">
-            <h2 className="font-medium">{t('editor.stops')}</h2>
+            <div className="flex items-center gap-1 border-b">
+              {(['days', 'stops'] as const).map((k) => (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={() => setTab(k)}
+                  className={`-mb-px border-b-2 px-3 py-1.5 text-sm font-medium ${tab === k ? 'border-sky-700 text-sky-800' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
+                >
+                  {t(`editor.tab.${k}`)}
+                </button>
+              ))}
+            </div>
             <p className="text-xs text-slate-500">{t('editor.addStopHint')}</p>
             {error && <p className="text-sm text-red-600">{error.message}</p>}
             {routing.pending > 0 && <p className="text-xs text-sky-700">{t('editor.routingCount', { count: routing.pending })}</p>}
             {routing.unconfigured && <p className="text-xs text-amber-700">{t('editor.routingUnconfigured')}</p>}
             {routing.error && <p className="text-xs text-red-600">{t('editor.routingError', { message: routing.error })}</p>}
-            <StopList
-              stops={list}
-              dayTrips={dayTripList}
-              legs={legs.data}
-              routing={routing.pending > 0}
-              onRetryLeg={(id) => void recomputeLeg(qc, trip.id, id)}
-              onEditLeg={(leg) => setLegEdit({ legId: leg.id, draft: null })}
-              editingLegId={legEdit?.legId ?? null}
-              selectedId={selectedId}
-              onSelect={setSelectedId}
-              onReorder={(ids, dayTripId) => reorder.mutate({ ids, dayTripId })}
-              onMove={(stopId, dayTripId, index) => moveStop.mutate({ stopId, dayTripId, index })}
-              onCreateDayTrip={(baseStopId, stopId) => createDayTrip.mutate({ baseStopId, stopId })}
-              onUpdate={(patch) => updateStop.mutate(patch)}
-              onDelete={(id) => {
-                deleteStop.mutate(id)
-                setSelectedId(null)
-              }}
-            />
+            {tab === 'days' && (
+              <DayList
+                days={days}
+                legs={legList}
+                labels={itinerary.labels}
+                selectedDay={selectedDay}
+                onSelectDay={selectDay}
+                onNights={(id, nights) => updateStop.mutate({ id, nights })}
+                onDayTripDay={(id, stayDay) => updateDayTrip.mutate({ id, stay_day: stayDay })}
+              />
+            )}
+            {tab === 'stops' && (
+              <StopList
+                stops={list}
+                dayTrips={dayTripList}
+                legs={legs.data}
+                routing={routing.pending > 0}
+                onRetryLeg={(id) => void recomputeLeg(qc, trip.id, id)}
+                onEditLeg={(leg) => setLegEdit({ legId: leg.id, draft: null })}
+                editingLegId={legEdit?.legId ?? null}
+                selectedId={selectedId}
+                onSelect={setSelectedId}
+                onReorder={(ids, dayTripId) => reorder.mutate({ ids, dayTripId })}
+                onMove={(stopId, dayTripId, index) => moveStop.mutate({ stopId, dayTripId, index })}
+                onCreateDayTrip={(baseStopId, stopId) => createDayTrip.mutate({ baseStopId, stopId })}
+                onUpdate={(patch) => updateStop.mutate(patch)}
+                onDelete={(id) => {
+                  deleteStop.mutate(id)
+                  setSelectedId(null)
+                }}
+              />
+              )}
           </section>
 
           <DeleteTrip tripId={trip.id} onDeleted={() => navigate('/')} />
@@ -232,6 +287,11 @@ function Editor({ trip }: { trip: Trip }) {
             fitKey={fitKey}
             onMapReady={setMap}
           >
+            {dayPlan && dayPaths.length > 0 && (
+              <Source id="day-highlight" type="geojson" data={{ type: 'Feature', properties: {}, geometry: { type: 'MultiLineString', coordinates: dayPaths } }}>
+                <Layer id="day-highlight" type="line" layout={{ 'line-join': 'round', 'line-cap': 'round' }} paint={{ 'line-color': '#f59e0b', 'line-width': 9, 'line-opacity': 0.45 }} />
+              </Source>
+            )}
             {edit && <LegDraftLayer edit={edit} onChange={(draft) => setLegEdit({ legId: edit.leg.id, draft })} />}
             {!edit?.draft &&
               hits.map((h, i) => (

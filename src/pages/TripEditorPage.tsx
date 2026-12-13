@@ -14,7 +14,7 @@ import { bounds } from '../lib/geo'
 import { StopList } from '../components/StopList'
 import { TripReplay, type ReplayStop } from '../components/TripReplay'
 import { buildReplay, type Replay } from '../lib/replay'
-import { TripMap } from '../components/TripMap'
+import { TripMap, type RouteClick } from '../components/TripMap'
 import {
   useAddStop,
   useCreateDayTrip,
@@ -92,6 +92,8 @@ function Editor({ trip }: { trip: Trip }) {
   const [picked, setPicked] = useState<SearchHit | null>(null)
   // Bumped to reset the search bar (after adding a place found by name).
   const [searchKey, setSearchKey] = useState(0)
+  // A road clicked on the map: offers to edit it or to add a stop there.
+  const [routePick, setRoutePick] = useState<RouteClick | null>(null)
   const [legEdit, setLegEdit] = useState<{ legId: string; draft: LegDraft | null } | null>(null)
   // Replay: frozen when it starts, so edits made meanwhile don't restart it.
   const [replay, setReplay] = useState<{ replay: Replay; stops: ReplayStop[] } | null>(null)
@@ -140,7 +142,31 @@ function Editor({ trip }: { trip: Trip }) {
     else if (b) map.easeTo({ center: [plan.to.lng, plan.to.lat], zoom: Math.max(map.getZoom(), 10) })
   }
 
+  function editLegBetween(fromId: string, toId: string) {
+    const leg = legList.find((l) => l.from_stop_id === fromId && l.to_stop_id === toId)
+    if (!leg) return
+    setRoutePick(null)
+    setPicked(null)
+    setLegEdit({ legId: leg.id, draft: null })
+  }
+
+  /** Add a stop where a road was clicked, between the two stops that road joins. */
+  async function addStopOnRoute(r: RouteClick) {
+    setRoutePick(null)
+    const pair = itinerary.pairs.find((p) => p.from.id === r.fromId && p.to.id === r.toId)
+    const stop = await addFromMap(r.lng, r.lat)
+    if (!pair || !stop) return
+    if (pair.kind === 'main') {
+      await moveStop.mutateAsync({ stopId: stop.id, dayTripId: null, index: itinerary.main.findIndex((s) => s.id === pair.to.id) })
+    } else if (pair.dayTripId) {
+      const group = [...itinerary.groups.values()].flat().find((g) => g.dayTrip.id === pair.dayTripId)
+      const at = group ? group.stops.findIndex((s) => s.id === pair.to.id) : -1
+      await moveStop.mutateAsync({ stopId: stop.id, dayTripId: pair.dayTripId, index: at < 0 ? (group?.stops.length ?? 0) : at })
+    }
+  }
+
   function startReplay() {
+    setRoutePick(null)
     setLegEdit(null)
     setPicked(null)
     setSelectedDay(null)
@@ -206,6 +232,7 @@ function Editor({ trip }: { trip: Trip }) {
     }
     const stop = await addStop.mutateAsync({ name, place_label: label, lng, lat })
     setSelectedId(stop.id)
+    return stop
   }
 
   return (
@@ -260,6 +287,8 @@ function Editor({ trip }: { trip: Trip }) {
                 onSelectDay={replay ? () => {} : selectDay}
                 onNights={(id, nights) => updateStop.mutate({ id, nights })}
                 onDayTripDay={(id, stayDay) => updateDayTrip.mutate({ id, stay_day: stayDay })}
+                onEditLeg={replay ? undefined : (leg) => editLegBetween(leg.from_stop_id, leg.to_stop_id)}
+                editingLegId={legEdit?.legId ?? null}
               />
             )}
             {tab === 'stops' && (
@@ -301,10 +330,16 @@ function Editor({ trip }: { trip: Trip }) {
             selectedStopId={selectedId}
             onStopClick={setSelectedId}
             onMapClick={replay ? undefined : (lng, lat) => {
+              setRoutePick(null)
               if (edit?.draft) {
                 const draft = addDraftPoint(edit, [lng, lat])
                 if (draft) setLegEdit({ legId: edit.leg.id, draft })
-              } else void addFromMap(lng, lat)
+              } else if (!edit) void addFromMap(lng, lat)
+              // With the road editor open (no mode picked yet), a map click does nothing rather than add a stop.
+            }}
+            onRouteClick={replay || edit ? undefined : (r) => {
+              setPicked(null)
+              setRoutePick(r)
             }}
             onPlaceClick={
               replay || edit?.draft
@@ -354,6 +389,29 @@ function Editor({ trip }: { trip: Trip }) {
                   </div>
                 </Marker>
               ))}
+            {!replay && !edit && routePick && (() => {
+              const label = (id: string) => `${itinerary.labels.get(id) ?? ''} ${stopById.get(id)?.name ?? ''}`.trim()
+              return (
+                <Popup longitude={routePick.lng} latitude={routePick.lat} anchor="top" offset={8} closeOnClick={false} onClose={() => setRoutePick(null)} maxWidth="18rem">
+                  <div className="space-y-2 pr-3 text-sm">
+                    <p className="font-medium">{t('leg.title', { from: label(routePick.fromId), to: label(routePick.toId) })}</p>
+                    <div className="flex flex-col gap-1">
+                      <button type="button" onClick={() => editLegBetween(routePick.fromId, routePick.toId)} className="rounded bg-sky-700 px-3 py-1.5 text-white">
+                        {t('leg.editRoad')}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={addStop.isPending}
+                        onClick={() => void addStopOnRoute(routePick)}
+                        className="rounded px-3 py-1.5 text-sky-800 ring-1 ring-sky-600 hover:bg-sky-50 disabled:opacity-50"
+                      >
+                        {t('leg.addStopHere')}
+                      </button>
+                    </div>
+                  </div>
+                </Popup>
+              )
+            })()}
             {!replay && picked && !edit?.draft && (
               <Popup longitude={picked.lng} latitude={picked.lat} anchor="top" offset={8} closeOnClick={false} onClose={() => setPicked(null)} maxWidth="18rem">
                 <div className="space-y-2 pr-3 text-sm">

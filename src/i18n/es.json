@@ -207,7 +207,11 @@
       "imported": "Importada de un recorrido grabado."
     },
     "viaHint": "Hacé clic en el mapa por donde tiene que pasar la ruta; se va a calcular pasando por esos puntos. Arrastrá un punto para moverlo, hacé clic para quitarlo.",
-    "drawHint": "Hacé clic en el mapa para dibujar el camino punto por punto, desde {{from}} hacia {{to}}. Sirve donde el mapa no tiene ruta (balsas, huellas). Arrastrá un punto para moverlo, hacé clic para quitarlo."
+    "drawHint": "Hacé clic en el mapa para dibujar el camino punto por punto, desde {{from}} hacia {{to}}. Sirve donde el mapa no tiene ruta (balsas, huellas). Arrastrá un punto para moverlo, hacé clic para quitarlo.",
+    "editRoad": "Cambiar el camino tomado",
+    "addStopHere": "Agregar una parada aquí",
+    "roads": "Caminos",
+    "edit": "Editar camino"
   },
   "days": {
     "day": "Día {{n}}",

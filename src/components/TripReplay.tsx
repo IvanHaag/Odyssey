@@ -18,6 +18,24 @@ type Props = {
   onClose: () => void
 }
 
+/** Room kept free around the edges of the map: the player card covers the bottom. */
+const SAFE = { top: 50, bottom: 230, left: 50, right: 50 }
+
+/** Pan the map just enough that the point (the "car") sits inside the free area. */
+function keepInView(map: NonNullable<ReturnType<typeof useMap>['current']>, point: number[]) {
+  const { clientWidth: w, clientHeight: h } = map.getContainer()
+  const p = map.project([point[0], point[1]])
+  const minX = SAFE.left
+  const maxX = Math.max(minX, w - SAFE.right)
+  const minY = SAFE.top
+  const maxY = Math.max(minY, h - SAFE.bottom)
+  const dx = p.x < minX ? p.x - minX : p.x > maxX ? p.x - maxX : 0
+  const dy = p.y < minY ? p.y - minY : p.y > maxY ? p.y - maxY : 0
+  if (dx === 0 && dy === 0) return
+  const c = map.project(map.getCenter())
+  map.jumpTo({ center: map.unproject([c.x + dx, c.y + dy]) })
+}
+
 const SPEEDS = [5, 8, 10, 12, 15, 20, 30]
 /** Zoom at the start and end of each day (closer if the whole day already fits closer). */
 const CLOSE_ZOOM = 11
@@ -86,6 +104,7 @@ export function TripReplay({ replay, stops, controlsHost, onDay, onClose }: Prop
       center: [here[0] + (overview.center.lng - here[0]) * w, here[1] + (overview.center.lat - here[1]) * w],
       zoom: close + (overview.zoom - close) * w,
     })
+    keepInView(map, here)
     // Follows the clock; other values change with it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map, position, overview])

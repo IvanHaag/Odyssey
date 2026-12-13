@@ -207,7 +207,11 @@
       "imported": "Imported from a recorded track."
     },
     "viaHint": "Click the map where the route should pass; it will be routed through those points. Drag a point to move it, click it to remove it.",
-    "drawHint": "Click the map to draw the road point by point, from {{from}} toward {{to}}. Use it where there is no route in the map data (ferries, tracks). Drag a point to move it, click it to remove it."
+    "drawHint": "Click the map to draw the road point by point, from {{from}} toward {{to}}. Use it where there is no route in the map data (ferries, tracks). Drag a point to move it, click it to remove it.",
+    "editRoad": "Change the road taken",
+    "addStopHere": "Add a stop here",
+    "roads": "Roads",
+    "edit": "Edit road"
   },
   "days": {
     "day": "Day {{n}}",

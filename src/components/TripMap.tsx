@@ -18,6 +18,8 @@ export type MapPair = { fromId: string; toId: string; kind: 'main' | 'day' }
 export type MapLeg = { from_stop_id: string; to_stop_id: string; path: { coordinates: number[][] } | null }
 /** A place the base map shows (icon or label), e.g. a dock, a viewpoint, a campsite. */
 export type MapPlace = { name: string; kind: string; lng: number; lat: number }
+/** A click on one of the trip's own roads. */
+export type RouteClick = { fromId: string; toId: string; lng: number; lat: number }
 export type MapTrip = { id: string; stops: MapStop[]; pairs: MapPair[]; legs?: MapLeg[]; color?: string }
 
 type Props = {
@@ -27,6 +29,8 @@ type Props = {
   onMapClick?: (lng: number, lat: number) => void
   /** Clicks on the base map's own places (POI icons and labels); without it they count as map clicks. */
   onPlaceClick?: (place: MapPlace) => void
+  /** Clicks on the trip's roads; without it they count as map clicks. */
+  onRouteClick?: (route: RouteClick) => void
   /** Labelled markers for a single trip; small dots otherwise. */
   numbered?: boolean
   /** Changes to this value re-fit the map to all stops. */
@@ -39,10 +43,13 @@ type Props = {
 
 const DEFAULT_COLOR = '#0369a1'
 
+/** The trip's road layers that can be clicked. */
+const ROUTE_LAYERS = ['routes-hit']
+
 /** Base-map data layers whose icons and labels are places you might want to visit. */
 const PLACE_SOURCE_LAYERS = new Set(['poi', 'mountain_peak', 'aerodrome_label'])
 
-export function TripMap({ trips, selectedStopId, onStopClick, onMapClick, onPlaceClick, numbered, fitKey, onMapReady, children }: Props) {
+export function TripMap({ trips, selectedStopId, onStopClick, onMapClick, onPlaceClick, onRouteClick, numbered, fitKey, onMapReady, children }: Props) {
   // Symbol layers of the base style that show places; filled in once the style has loaded.
   const [placeLayers, setPlaceLayers] = useState<string[]>([])
   const [overPlace, setOverPlace] = useState(false)
@@ -64,7 +71,7 @@ export function TripMap({ trips, selectedStopId, onStopClick, onMapClick, onPlac
           return [
             {
               type: 'Feature' as const,
-              properties: { color: t.color ?? DEFAULT_COLOR, routed: Boolean(path), kind: p.kind },
+              properties: { color: t.color ?? DEFAULT_COLOR, routed: Boolean(path), kind: p.kind, fromId: p.fromId, toId: p.toId },
               geometry: {
                 type: 'LineString' as const,
                 coordinates: path?.coordinates ?? [[from.lng, from.lat], [to.lng, to.lat]],
@@ -98,10 +105,16 @@ export function TripMap({ trips, selectedStopId, onStopClick, onMapClick, onPlac
       initialViewState={DEFAULT_VIEW}
       mapStyle={MAP_STYLE}
       cursor={overPlace ? 'pointer' : onMapClick ? 'crosshair' : undefined}
-      interactiveLayerIds={onPlaceClick ? placeLayers : undefined}
-      onMouseMove={onPlaceClick ? (e: MapLayerMouseEvent) => setOverPlace(Boolean(e.features?.length)) : undefined}
+      interactiveLayerIds={[...(onRouteClick ? ROUTE_LAYERS : []), ...(onPlaceClick ? placeLayers : [])]}
+      onMouseMove={onPlaceClick || onRouteClick ? (e: MapLayerMouseEvent) => setOverPlace(Boolean(e.features?.length)) : undefined}
       onMouseLeave={() => setOverPlace(false)}
       onClick={(e: MapLayerMouseEvent) => {
+        // The topmost thing under the pointer wins: the trip's roads are drawn above the base map.
+        const top = e.features?.[0]
+        if (top && onRouteClick && ROUTE_LAYERS.includes(top.layer.id)) {
+          onRouteClick({ fromId: String(top.properties?.fromId), toId: String(top.properties?.toId), lng: e.lngLat.lng, lat: e.lngLat.lat })
+          return
+        }
         const f = onPlaceClick ? e.features?.find((x) => x.geometry.type === 'Point') : undefined
         if (f && f.geometry.type === 'Point' && onPlaceClick) {
           const p = f.properties ?? {}
@@ -135,6 +148,8 @@ export function TripMap({ trips, selectedStopId, onStopClick, onMapClick, onPlac
       <NavigationControl position="top-right" />
       <ScaleControl position="bottom-left" />
       <Source id="trip-lines" type="geojson" data={lines}>
+        {/* Wide, nearly invisible copy of every road: easier to click than the drawn lines. */}
+        <Layer id="routes-hit" type="line" layout={{ 'line-join': 'round', 'line-cap': 'round' }} paint={{ 'line-color': '#000000', 'line-width': 16, 'line-opacity': 0.01 }} />
         {/* Day trips first (underneath): thinner and lighter. */}
         <Layer
           id="day-routes"

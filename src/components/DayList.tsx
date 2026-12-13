@@ -12,6 +12,9 @@ type Props = {
   onSelectDay: (day: number | null) => void
   onNights: (stopId: string, nights: number) => void
   onDayTripDay: (dayTripId: string, stayDay: number) => void
+  /** Change the road taken on one of the day's legs. */
+  onEditLeg?: (leg: Leg) => void
+  editingLegId?: string | null
 }
 
 /** Distance and driving time over a day's legs; `missing` counts legs without a route yet. */
@@ -43,7 +46,7 @@ function Badge({ label, dayTrip }: { label: string; dayTrip?: boolean }) {
   )
 }
 
-export function DayList({ days, legs, labels, selectedDay, onSelectDay, onNights, onDayTripDay }: Props) {
+export function DayList({ days, legs, labels, selectedDay, onSelectDay, onNights, onDayTripDay, onEditLeg, editingLegId }: Props) {
   const { t, i18n } = useTranslation()
   const lang = i18n.resolvedLanguage
   const dateFmt = new Intl.DateTimeFormat(lang, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
@@ -131,6 +134,34 @@ export function DayList({ days, legs, labels, selectedDay, onSelectDay, onNights
                 </p>
               </div>
             ))}
+
+            {selected && onEditLeg && day.pairs.length > 0 && (
+              <div className="mt-2 border-t pt-2" onClick={(e) => e.stopPropagation()}>
+                <p className="mb-1 text-xs font-medium uppercase tracking-wide text-slate-500">{t('leg.roads')}</p>
+                <ul className="space-y-0.5">
+                  {day.pairs.map((p) => {
+                    const leg = legs.find((l) => l.from_stop_id === p.from.id && l.to_stop_id === p.to.id)
+                    const editing = leg != null && leg.id === editingLegId
+                    return (
+                      <li key={pairKey(p.from.id, p.to.id)} className={`flex items-center gap-1.5 rounded px-1 py-0.5 text-xs ${editing ? 'bg-amber-100' : ''}`}>
+                        <Badge label={labels.get(p.from.id) ?? ''} dayTrip={p.kind === 'day' && Boolean(p.from.day_trip_id)} />
+                        <span className="text-slate-400">→</span>
+                        <Badge label={labels.get(p.to.id) ?? ''} dayTrip={p.kind === 'day' && Boolean(p.to.day_trip_id)} />
+                        <span className="text-slate-500">{leg?.distance_m != null ? formatKm(leg.distance_m, lang) : '…'}</span>
+                        {leg && leg.route_mode !== 'fastest' && (
+                          <span className="rounded bg-slate-200 px-1 text-[10px] text-slate-700">{t(`leg.badge.${leg.route_mode}`, { count: leg.via?.length ?? 0 })}</span>
+                        )}
+                        {leg && (
+                          <button type="button" onClick={() => onEditLeg(leg)} className="ml-auto text-sky-700 hover:underline">
+                            {t('leg.edit')}
+                          </button>
+                        )}
+                      </li>
+                    )
+                  })}
+                </ul>
+              </div>
+            )}
 
             {day.kind === 'stay' && day.dayTrips.length === 0 && <p className="mt-1 text-xs text-slate-500">{t('days.freeDay')}</p>}
 

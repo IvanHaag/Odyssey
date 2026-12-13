@@ -125,7 +125,8 @@ function Editor({ trip }: { trip: Trip }) {
     : null
 
   async function addHit(hit: SearchHit, how: 'route' | 'dayTrip') {
-    const stop = await addStop.mutateAsync({ name: hit.name || hit.label, place_label: hit.label || null, lng: hit.lng, lat: hit.lat })
+    const name = hit.name || hit.label || (hit.kind ? t(`poi.kind.${hit.kind}`, { defaultValue: hit.kind }) : '') || `${hit.lat.toFixed(4)}, ${hit.lng.toFixed(4)}`
+    const stop = await addStop.mutateAsync({ name, place_label: hit.label || null, lng: hit.lng, lat: hit.lat })
     if (how === 'dayTrip' && nearestBase) {
       await createDayTrip.mutateAsync({ baseStopId: nearestBase.stop.id, stopId: stop.id })
     } else {
@@ -223,6 +224,11 @@ function Editor({ trip }: { trip: Trip }) {
                 if (draft) setLegEdit({ legId: edit.leg.id, draft })
               } else void addFromMap(lng, lat)
             }}
+            onPlaceClick={
+              edit?.draft
+                ? undefined
+                : (place) => setPicked({ id: `base-${place.lng},${place.lat}`, name: place.name, label: '', kind: place.kind || undefined, lng: place.lng, lat: place.lat })
+            }
             fitKey={fitKey}
             onMapReady={setMap}
           >
@@ -255,7 +261,7 @@ function Editor({ trip }: { trip: Trip }) {
                   <div>
                     <p className="font-medium">{picked.name || t(`poi.kind.${picked.kind}`, { defaultValue: picked.kind ?? '' })}</p>
                     <p className="text-xs text-slate-500">
-                      {[picked.kind ? t(`poi.kind.${picked.kind}`, { defaultValue: picked.kind }) : null, picked.label !== picked.name ? picked.label : null]
+                      {[picked.kind && picked.name ? t(`poi.kind.${picked.kind}`, { defaultValue: picked.kind }) : null, picked.label !== picked.name ? picked.label : null]
                         .filter(Boolean)
                         .join(' · ')}
                     </p>

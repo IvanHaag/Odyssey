@@ -1,5 +1,5 @@
 import type { ExpressionSpecification, MapLayerMouseEvent, Map as MlMap } from 'maplibre-gl'
-import { useEffect, useMemo, useRef, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import Map, { Layer, Marker, NavigationControl, ScaleControl, Source, type MapRef } from 'react-map-gl/maplibre'
 import { bounds, DEFAULT_VIEW, MAP_STYLE } from '../lib/geo'
 
@@ -16,6 +16,8 @@ export type MapStop = {
 }
 export type MapPair = { fromId: string; toId: string; kind: 'main' | 'day' }
 export type MapLeg = { from_stop_id: string; to_stop_id: string; path: { coordinates: number[][] } | null }
+/** A place the base map shows (icon or label), e.g. a dock, a viewpoint, a campsite. */
+export type MapPlace = { name: string; kind: string; lng: number; lat: number }
 export type MapTrip = { id: string; stops: MapStop[]; pairs: MapPair[]; legs?: MapLeg[]; color?: string }
 
 type Props = {
@@ -23,6 +25,8 @@ type Props = {
   selectedStopId?: string | null
   onStopClick?: (id: string) => void
   onMapClick?: (lng: number, lat: number) => void
+  /** Clicks on the base map's own places (POI icons and labels); without it they count as map clicks. */
+  onPlaceClick?: (place: MapPlace) => void
   /** Labelled markers for a single trip; small dots otherwise. */
   numbered?: boolean
   /** Changes to this value re-fit the map to all stops. */
@@ -35,7 +39,13 @@ type Props = {
 
 const DEFAULT_COLOR = '#0369a1'
 
-export function TripMap({ trips, selectedStopId, onStopClick, onMapClick, numbered, fitKey, onMapReady, children }: Props) {
+/** Base-map data layers whose icons and labels are places you might want to visit. */
+const PLACE_SOURCE_LAYERS = new Set(['poi', 'mountain_peak', 'aerodrome_label'])
+
+export function TripMap({ trips, selectedStopId, onStopClick, onMapClick, onPlaceClick, numbered, fitKey, onMapReady, children }: Props) {
+  // Symbol layers of the base style that show places; filled in once the style has loaded.
+  const [placeLayers, setPlaceLayers] = useState<string[]>([])
+  const [overPlace, setOverPlace] = useState(false)
   const mapRef = useRef<MapRef>(null)
   const allStops = useMemo(() => trips.flatMap((t) => t.stops), [trips])
 
@@ -87,9 +97,33 @@ export function TripMap({ trips, selectedStopId, onStopClick, onMapClick, number
       ref={mapRef}
       initialViewState={DEFAULT_VIEW}
       mapStyle={MAP_STYLE}
-      cursor={onMapClick ? 'crosshair' : undefined}
-      onClick={onMapClick ? (e: MapLayerMouseEvent) => onMapClick(e.lngLat.lng, e.lngLat.lat) : undefined}
+      cursor={overPlace ? 'pointer' : onMapClick ? 'crosshair' : undefined}
+      interactiveLayerIds={onPlaceClick ? placeLayers : undefined}
+      onMouseMove={onPlaceClick ? (e: MapLayerMouseEvent) => setOverPlace(Boolean(e.features?.length)) : undefined}
+      onMouseLeave={() => setOverPlace(false)}
+      onClick={(e: MapLayerMouseEvent) => {
+        const f = onPlaceClick ? e.features?.find((x) => x.geometry.type === 'Point') : undefined
+        if (f && f.geometry.type === 'Point' && onPlaceClick) {
+          const p = f.properties ?? {}
+          const [lng, lat] = f.geometry.coordinates
+          onPlaceClick({
+            // Many icons have no name (a dock, a picnic site): the card then names them by type.
+            name: String(p['name:latin'] ?? p.name ?? ''),
+            kind: String(p.subclass ?? p.class ?? (f.sourceLayer === 'mountain_peak' ? 'peak' : '')),
+            lng,
+            lat,
+          })
+          return
+        }
+        onMapClick?.(e.lngLat.lng, e.lngLat.lat)
+      }}
       onLoad={() => {
+        const style = mapRef.current?.getMap().getStyle()
+        setPlaceLayers(
+          (style?.layers ?? [])
+            .filter((l) => l.type === 'symbol' && 'source-layer' in l && PLACE_SOURCE_LAYERS.has(String(l['source-layer'])))
+            .map((l) => l.id),
+        )
         if (mapRef.current) onMapReady?.(mapRef.current.getMap())
         // Handy for checking map data from the browser console while developing.
         if (import.meta.env.DEV && mapRef.current) (window as unknown as { __odysseyMap?: MlMap }).__odysseyMap = mapRef.current.getMap()

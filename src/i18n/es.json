@@ -118,7 +118,8 @@
     "results_other": "{{count}} resultados",
     "hideList": "Ocultar lista",
     "showList_one": "Mostrar {{count}} resultado",
-    "showList_other": "Mostrar {{count}} resultados"
+    "showList_other": "Mostrar {{count}} resultados",
+    "enterForMore": "¿No está? Apretá Enter para buscar en todo OpenStreetMap."
   },
   "poi": {
     "kind": {
@@ -142,7 +143,11 @@
       "castle": "Castillo",
       "ruins": "Ruinas",
       "supermarket": "Supermercado",
-      "convenience": "Almacén"
+      "convenience": "Almacén",
+      "peak": "Cerro",
+      "park": "Parque",
+      "aerodrome_label": "Aeródromo",
+      "campsite": "Camping"
     }
   },
   "leg": {

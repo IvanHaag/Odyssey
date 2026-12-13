@@ -1,5 +1,7 @@
 // Geocoding proxy (OpenRouteService / HeiGIT Pelias): keeps the API key server-side and only serves signed-in users.
 //   GET /api/geocode?q=Lisbon&lang=es[&near=lng,lat] -> search (autocomplete), ranked near a point when given
+//   GET /api/geocode?q=...&deep=1[&near=lng,lat]    -> OpenStreetMap's own search (Nominatim): slower, finds small
+//        places the Pelias index lacks. Only on an explicit search (Enter), never per keystroke (Nominatim policy).
 //   GET /api/geocode?lng=-9.14&lat=38.72&lang=es -> reverse geocode
 // Response: { results: [{ name, label, lng, lat }] }
 import { HEIGIT, isSignedIn, json } from '../lib/http.mts'
@@ -25,6 +27,31 @@ export default async (req: Request) => {
   const q = params.get('q')?.trim()
   const lng = Number(params.get('lng'))
   const lat = Number(params.get('lat'))
+
+  if (q && params.get('deep') === '1') {
+    if (q.length < 2 || q.length > 200) return json({ results: [] })
+    const url = new URL('https://nominatim.openstreetmap.org/search')
+    url.searchParams.set('q', q)
+    url.searchParams.set('format', 'jsonv2')
+    url.searchParams.set('limit', '8')
+    url.searchParams.set('accept-language', lang)
+    const near = params.get('near')?.split(',').map(Number)
+    if (near?.length === 2 && near.every(Number.isFinite)) {
+      // Prefer (not restrict to) a ~200 km box around the view.
+      const [x, y] = near
+      url.searchParams.set('viewbox', [x - 1.5, y + 1, x + 1.5, y - 1].join(','))
+    }
+    const res = await fetch(url, { headers: { 'user-agent': 'Odyssey family trip planner' } })
+    if (!res.ok) return json({ error: 'upstream_error', status: res.status }, 502)
+    const rows = (await res.json()) as { name?: string; display_name: string; lat: string; lon: string; type?: string }[]
+    const results: GeocodeResult[] = rows.map((r) => ({
+      name: r.name || r.display_name.split(',')[0],
+      label: r.display_name,
+      lng: Number(r.lon),
+      lat: Number(r.lat),
+    }))
+    return json({ results }, 200, 86400)
+  }
 
   const upstream = new URL(q ? `${PELIAS}/autocomplete` : `${PELIAS}/reverse`)
   upstream.searchParams.set('lang', lang)

@@ -135,7 +135,7 @@ function Editor({ trip }: { trip: Trip }) {
     setPicked(null)
     setSelectedId(stop.id)
     // A place searched by name is done once added; category results stay, to add more (fuel, food…).
-    if (!hit.kind) {
+    if (hit.byName) {
       setHits([])
       setSearchKey((k) => k + 1)
     }

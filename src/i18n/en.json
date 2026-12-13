@@ -118,7 +118,8 @@
     "results_other": "{{count}} results",
     "hideList": "Hide list",
     "showList_one": "Show {{count}} result",
-    "showList_other": "Show {{count}} results"
+    "showList_other": "Show {{count}} results",
+    "enterForMore": "Not what you want? Press Enter to search all of OpenStreetMap."
   },
   "poi": {
     "kind": {
@@ -142,7 +143,11 @@
       "castle": "Castle",
       "ruins": "Ruins",
       "supermarket": "Supermarket",
-      "convenience": "Convenience store"
+      "convenience": "Convenience store",
+      "peak": "Peak",
+      "park": "Park",
+      "aerodrome_label": "Airfield",
+      "campsite": "Campsite"
     }
   },
   "leg": {

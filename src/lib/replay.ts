@@ -101,6 +101,46 @@ export type ReplayFrame = {
 
 const smooth = (x: number) => x * x * (3 - 2 * x)
 
+/** Index of the vertex at or before `km` along a segment. */
+function vertexBefore(cum: number[], km: number) {
+  let lo = 0
+  let hi = cum.length - 1
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1
+    if (cum[mid] <= km) lo = mid
+    else hi = mid
+  }
+  return lo
+}
+
+/** The point `km` along a segment. */
+function pointAlong(seg: ReplaySegment, km: number): [number, number] {
+  const { coords, cum } = seg
+  if (km <= 0) return [coords[0][0], coords[0][1]]
+  if (km >= cum[cum.length - 1]) {
+    const last = coords[coords.length - 1]
+    return [last[0], last[1]]
+  }
+  const lo = vertexBefore(cum, km)
+  const f = (km - cum[lo]) / (cum[lo + 1] - cum[lo] || 1)
+  const a = coords[lo]
+  const b = coords[lo + 1]
+  return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]
+}
+
+/** Where the trace is when `draw` (0..1) of the day is drawn. */
+export function dayPointAt(day: ReplayDay, draw: number): [number, number] | null {
+  const segs = day.segments
+  if (segs.length === 0) return null
+  const d = Math.min(1, Math.max(0, draw))
+  const seg = segs.find((s) => d <= s.t1) ?? segs[segs.length - 1]
+  const f = Math.min(1, Math.max(0, (d - seg.t0) / (seg.t1 - seg.t0 || 1)))
+  return pointAlong(seg, f * seg.cum[seg.cum.length - 1])
+}
+
+/** Length of the day's lines on the map, in km. */
+export const dayLineKm = (day: ReplayDay) => day.segments.reduce((sum, s) => sum + s.cum[s.cum.length - 1], 0)
+
 /** Cut a line at `km` along it; returns the part before and the point there. */
 function cutAt(seg: ReplaySegment, km: number): { coords: number[][]; point: [number, number] } {
   const { coords, cum } = seg
@@ -110,13 +150,8 @@ function cutAt(seg: ReplaySegment, km: number): { coords: number[][]; point: [nu
     const last = coords[coords.length - 1]
     return { coords, point: [last[0], last[1]] }
   }
-  let lo = 0
-  let hi = cum.length - 1
-  while (hi - lo > 1) {
-    const mid = (lo + hi) >> 1
-    if (cum[mid] <= km) lo = mid
-    else hi = mid
-  }
+  const lo = vertexBefore(cum, km)
+  const hi = lo + 1
   const f = (km - cum[lo]) / (cum[hi] - cum[lo] || 1)
   const a = coords[lo]
   const b = coords[hi]

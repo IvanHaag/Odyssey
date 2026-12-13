@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { Layer, Marker, Source, useMap } from 'react-map-gl/maplibre'
 import { LngLat } from 'maplibre-gl'
 import { bounds } from '../lib/geo'
-import { dayDuration, REPLAY_SECONDS_PER_DAY, replayFrame, type Replay } from '../lib/replay'
+import { dayDuration, dayLineKm, dayPointAt, REPLAY_SECONDS_PER_DAY, replayFrame, type Replay } from '../lib/replay'
 
 export type ReplayStop = { id: string; lng: number; lat: number; name: string; label: string; nights: number; dayTrip: boolean }
 
@@ -18,22 +18,43 @@ type Props = {
   onClose: () => void
 }
 
-/** Room kept free around the edges of the map: the player card covers the bottom. */
-const SAFE = { top: 50, bottom: 230, left: 50, right: 50 }
+type MlMap = NonNullable<ReturnType<typeof useMap>['current']>
 
-/** Pan the map just enough that the point (the "car") sits inside the free area. */
-function keepInView(map: NonNullable<ReturnType<typeof useMap>['current']>, point: number[]) {
+/** Free room kept around the car, as a share of the map's width / height (the player card is added at the bottom). */
+const MARGIN_X = 0.22
+const MARGIN_Y = 0.2
+/** Height of the player card at the bottom of the map, in px. */
+const CARD = 200
+/** How quickly the camera catches up with where it should be, in seconds (higher is smoother, but lags more). */
+const CAMERA_LAG = 0.45
+/** The camera follows the road averaged over this share of the visible width, so bends don't shake it. */
+const LOOK_WINDOW = 0.35
+
+// Web Mercator, as maplibre draws it (512 px tiles), so the camera can be worked out without moving the map.
+const mercX = (lng: number) => (lng + 180) / 360
+const mercY = (lat: number) => (1 - Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) / Math.PI) / 2
+const lngOf = (x: number) => x * 360 - 180
+const latOf = (y: number) => (360 / Math.PI) * Math.atan(Math.exp(Math.PI * (1 - 2 * y))) - 90
+const worldPx = (zoom: number) => 512 * 2 ** zoom
+
+/** The free area of the map, in px from its centre: where the car may be. */
+function safeBox(map: MlMap) {
   const { clientWidth: w, clientHeight: h } = map.getContainer()
-  const p = map.project([point[0], point[1]])
-  const minX = SAFE.left
-  const maxX = Math.max(minX, w - SAFE.right)
-  const minY = SAFE.top
-  const maxY = Math.max(minY, h - SAFE.bottom)
-  const dx = p.x < minX ? p.x - minX : p.x > maxX ? p.x - maxX : 0
-  const dy = p.y < minY ? p.y - minY : p.y > maxY ? p.y - maxY : 0
-  if (dx === 0 && dy === 0) return
-  const c = map.project(map.getCenter())
-  map.jumpTo({ center: map.unproject([c.x + dx, c.y + dy]) })
+  const halfW = w / 2 - w * MARGIN_X
+  const top = -(h / 2 - h * MARGIN_Y)
+  const bottom = h / 2 - CARD - h * MARGIN_Y
+  return { minX: -halfW, maxX: halfW, minY: top, maxY: Math.max(top, bottom) }
+}
+
+/** Move a camera centre (mercator x/y) the least so that the point is inside the free area at that zoom. */
+function clampToSafe(map: MlMap, cx: number, cy: number, zoom: number, px: number, py: number) {
+  const s = worldPx(zoom)
+  const box = safeBox(map)
+  const dx = (px - cx) * s
+  const dy = (py - cy) * s
+  const ox = dx < box.minX ? dx - box.minX : dx > box.maxX ? dx - box.maxX : 0
+  const oy = dy < box.minY ? dy - box.minY : dy > box.maxY ? dy - box.maxY : 0
+  return [cx + ox / s, cy + oy / s] as const
 }
 
 const SPEEDS = [5, 8, 10, 12, 15, 20, 30]
@@ -86,25 +107,61 @@ export function TripReplay({ replay, stops, controlsHost, onDay, onClose }: Prop
     const pts = day.segments.flatMap((s) => s.coords)
     const b = bounds(pts.map(([lng, lat]) => ({ lng, lat })))
     if (!b || pts.length < 2) return null
-    const cam = map.cameraForBounds(b, { padding: { top: 60, bottom: 240, left: 60, right: 60 }, maxZoom: CLOSE_ZOOM })
+    // Keep the whole day inside the free area, so the car is never near an edge, even zoomed out.
+    const { clientWidth: w, clientHeight: h } = map.getContainer()
+    const padding = { top: h * MARGIN_Y, bottom: CARD + h * MARGIN_Y, left: w * MARGIN_X, right: w * MARGIN_X }
+    const cam = map.cameraForBounds(b, { padding, maxZoom: CLOSE_ZOOM })
     return cam?.center && cam.zoom != null ? { center: LngLat.convert(cam.center), zoom: cam.zoom } : null
   }, [map, day])
 
+  // The camera eases towards where it should be instead of jumping there each frame: no shaking on winding
+  // roads. While paused (scrubbing) it goes straight there.
+  const camera = useRef<{ x: number; y: number; zoom: number; at: number } | null>(null)
   useEffect(() => {
-    if (!map || !day || f.ended) return
-    const here = f.point ?? [day.plan.to.lng, day.plan.to.lat]
-    if (!overview) {
-      map.jumpTo({ center: here, zoom: CLOSE_ZOOM })
+    if (!map || !day || f.ended) {
+      camera.current = null
       return
     }
-    // 0 at the start and end of the drive, 1 in the middle.
-    const w = Math.sin(Math.PI * f.draw)
-    const close = Math.max(overview.zoom, CLOSE_ZOOM)
-    map.jumpTo({
-      center: [here[0] + (overview.center.lng - here[0]) * w, here[1] + (overview.center.lat - here[1]) * w],
-      zoom: close + (overview.zoom - close) * w,
-    })
-    keepInView(map, here)
+    const here = f.point ?? [day.plan.to.lng, day.plan.to.lat]
+    const w = overview ? Math.sin(Math.PI * f.draw) : 0 // 0 at the start and end of the drive, 1 in the middle
+    const close = overview ? Math.max(overview.zoom, CLOSE_ZOOM) : CLOSE_ZOOM
+    const zoom = overview ? close + (overview.zoom - close) * w : CLOSE_ZOOM
+
+    // Follow the road averaged around the car: bends and zig-zags even out.
+    let follow = here
+    const lineKm = dayLineKm(day)
+    if (lineKm > 0) {
+      const lat = here[1] * (Math.PI / 180)
+      const visibleKm = ((map.getContainer().clientWidth * 40075 * Math.cos(lat)) / worldPx(zoom))
+      const span = Math.min(0.5, (visibleKm * LOOK_WINDOW) / lineKm)
+      let sx = 0
+      let sy = 0
+      let k = 0
+      for (let i = -6; i <= 6; i++) {
+        const p = dayPointAt(day, f.draw + (span * i) / 12)
+        if (!p) continue
+        sx += mercX(p[0])
+        sy += mercY(p[1])
+        k++
+      }
+      if (k) follow = [lngOf(sx / k), latOf(sy / k)]
+    }
+    const target = overview
+      ? { x: mercX(follow[0]) + (mercX(overview.center.lng) - mercX(follow[0])) * w, y: mercY(follow[1]) + (mercY(overview.center.lat) - mercY(follow[1])) * w }
+      : { x: mercX(follow[0]), y: mercY(follow[1]) }
+    const [tx, ty] = clampToSafe(map, target.x, target.y, zoom, mercX(here[0]), mercY(here[1]))
+
+    const now = performance.now()
+    const prev = camera.current
+    let next = { x: tx, y: ty, zoom, at: now }
+    if (prev && playing) {
+      const a = 1 - Math.exp(-Math.min(0.1, (now - prev.at) / 1000) / CAMERA_LAG)
+      next = { x: prev.x + (tx - prev.x) * a, y: prev.y + (ty - prev.y) * a, zoom: prev.zoom + (zoom - prev.zoom) * a, at: now }
+      // Never let the lag push the car out of view.
+      ;[next.x, next.y] = clampToSafe(map, next.x, next.y, next.zoom, mercX(here[0]), mercY(here[1]))
+    }
+    camera.current = next
+    map.jumpTo({ center: [lngOf(next.x), latOf(next.y)], zoom: next.zoom })
     // Follows the clock; other values change with it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map, position, overview])

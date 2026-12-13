@@ -1,4 +1,4 @@
-// Geocoding proxy: keeps the OpenRouteService key server-side and only serves signed-in users.
+// Geocoding proxy (OpenRouteService / HeiGIT Pelias): keeps the API key server-side and only serves signed-in users.
 //   GET /api/geocode?q=Lisbon&lang=es          -> search (autocomplete)
 //   GET /api/geocode?lng=-9.14&lat=38.72&lang=es -> reverse geocode
 // Response: { results: [{ name, label, lng, lat }] }
@@ -6,7 +6,8 @@ import { createClient } from '@supabase/supabase-js'
 
 export type GeocodeResult = { name: string; label: string; lng: number; lat: number }
 
-const ORS = 'https://api.openrouteservice.org/geocode'
+// api.openrouteservice.org was shut down in Nov 2026; geocoding (Pelias) now lives under api.heigit.org.
+const ORS = 'https://api.heigit.org/pelias/v1'
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -42,7 +43,6 @@ export default async (req: Request) => {
   const lat = Number(params.get('lat'))
 
   const upstream = new URL(q ? `${ORS}/autocomplete` : `${ORS}/reverse`)
-  upstream.searchParams.set('api_key', apiKey)
   upstream.searchParams.set('lang', lang)
   upstream.searchParams.set('size', q ? '8' : '1')
   if (q) {
@@ -55,7 +55,7 @@ export default async (req: Request) => {
     return json({ error: 'bad_request' }, 400)
   }
 
-  const res = await fetch(upstream)
+  const res = await fetch(upstream, { headers: { authorization: apiKey } })
   if (!res.ok) return json({ error: 'upstream_error', status: res.status }, 502)
   const data = (await res.json()) as { features?: OrsFeature[] }
 

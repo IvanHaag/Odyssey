@@ -55,10 +55,12 @@ The trigger makes you the group's owner. Then sign in at http://localhost:5173.
 ### Free-plan note
 A free project **pauses after about a week without activity**. Restore it from the dashboard; no data is lost.
 
-## 2. OpenRouteService (place search, later routing)
+## 2. OpenRouteService key (place search, later routing)
 
-1. Sign up at https://openrouteservice.org/dev/#/signup (free Standard plan).
-2. **Dashboard → Tokens:** create a token (any name, e.g. `odyssey`).
+OpenRouteService is run by HeiGIT. Since November 2026 its API is at `api.heigit.org` (the old `api.openrouteservice.org` returns 410 Gone).
+
+1. Create a free account at https://account.heigit.org/ and confirm your email.
+2. In the account dashboard, create an API key (token) on the free **Standard** plan. Quotas: https://account.heigit.org/info/plans
 3. Put it in `.env` as `ORS_API_KEY=...` (and later in Netlify). Restart `npm run dev`.
 
 The key is only read by the `/api/geocode` function (`netlify/functions/geocode.mts`), which also runs under `npm run dev`; the browser never sees it. Without a key, stops can still be added by clicking on the map.

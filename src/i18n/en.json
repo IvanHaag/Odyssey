@@ -84,6 +84,8 @@
     "baseCannotNest": "This stop is a base for day trips, so it stays on the main route. Move its day trips out first.",
     "deleteBaseWarning": "Its day trips are deleted too.",
     "expand": "Show day trips",
-    "collapse": "Hide day trips"
+    "collapse": "Hide day trips",
+    "approxRoute": "approx. time",
+    "approxRouteHint": "No car route in the map data (often a park gate or toll), so the line follows the road using walking data and the time is an estimate."
   }
 }

@@ -84,6 +84,8 @@
     "baseCannotNest": "Esta parada es base de excursiones, así que se queda en la ruta principal. Saca primero sus excursiones.",
     "deleteBaseWarning": "También se borran sus excursiones.",
     "expand": "Mostrar excursiones",
-    "collapse": "Ocultar excursiones"
+    "collapse": "Ocultar excursiones",
+    "approxRoute": "tiempo aprox.",
+    "approxRouteHint": "Los datos del mapa no tienen ruta para autos (suele ser una entrada a un parque o un peaje); el trazado sigue el camino y el tiempo es estimado."
   }
 }

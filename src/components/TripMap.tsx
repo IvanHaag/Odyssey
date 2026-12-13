@@ -100,13 +100,13 @@ export function TripMap({ trips, selectedStopId, onStopClick, onMapClick, number
           type="line"
           filter={['all', isDay, routed]}
           layout={{ 'line-join': 'round', 'line-cap': 'round' }}
-          paint={{ 'line-color': ['get', 'color'], 'line-width': 2.5, 'line-opacity': 0.55 }}
+          paint={{ 'line-color': '#0d9488', 'line-width': ['interpolate', ['linear'], ['zoom'], 5, 2.5, 10, 4], 'line-opacity': 0.9 }}
         />
         <Layer
           id="day-straight"
           type="line"
           filter={['all', isDay, straight]}
-          paint={{ 'line-color': ['get', 'color'], 'line-width': 2, 'line-dasharray': [1, 1.5], 'line-opacity': 0.5 }}
+          paint={{ 'line-color': '#0d9488', 'line-width': 2, 'line-dasharray': [1, 1.5], 'line-opacity': 0.8 }}
         />
         <Layer
           id="main-routes-casing"

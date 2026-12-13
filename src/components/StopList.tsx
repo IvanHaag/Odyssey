@@ -273,7 +273,12 @@ function LegInfo({
     <div className="px-3 text-[11px] text-slate-500">
       {leg?.distance_m != null ? (
         <>
-          {prefix} {formatKm(leg.distance_m, i18n.resolvedLanguage)} · {formatDuration(leg.duration_s ?? 0)}
+          {prefix} {formatKm(leg.distance_m, i18n.resolvedLanguage)} · {leg.provider === 'ors-approx' ? '≈' : ''}{formatDuration(leg.duration_s ?? 0)}
+          {leg.provider === 'ors-approx' && (
+            <span className="ml-1 cursor-help text-amber-700" title={t('editor.approxRouteHint')}>
+              {t('editor.approxRoute')}
+            </span>
+          )}
         </>
       ) : leg?.error ? (
         <span className="text-amber-700">

@@ -3,8 +3,9 @@ import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, v
 import { CSS } from '@dnd-kit/utilities'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { formatDuration, formatKm } from '../lib/format'
 import { haversineKm } from '../lib/geo'
-import type { Stop } from '../lib/types'
+import type { Leg, Stop } from '../lib/types'
 
 type Props = {
   stops: Stop[]
@@ -13,9 +14,14 @@ type Props = {
   onReorder: (ids: string[]) => void
   onUpdate: (patch: Partial<Stop> & { id: string }) => void
   onDelete: (id: string) => void
+  legs?: Leg[]
+  /** Routing is running or set up; when false, legs show straight-line distance only. */
+  routing?: boolean
+  onRetryLeg?: (legId: string) => void
 }
 
-export function StopList({ stops, selectedId, onSelect, onReorder, onUpdate, onDelete }: Props) {
+export function StopList({ stops, selectedId, onSelect, onReorder, onUpdate, onDelete, legs = [], routing = false, onRetryLeg }: Props) {
+  const legByPair = new Map(legs.map((l) => [`${l.from_stop_id}>${l.to_stop_id}`, l]))
   const { t } = useTranslation()
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -41,7 +47,16 @@ export function StopList({ stops, selectedId, onSelect, onReorder, onUpdate, onD
               stop={stop}
               index={i}
               count={stops.length}
-              kmFromPrevious={i > 0 ? haversineKm(stops[i - 1], stop) : null}
+              incoming={
+                i === 0
+                  ? null
+                  : {
+                      leg: legByPair.get(`${stops[i - 1].id}>${stop.id}`),
+                      straightKm: haversineKm(stops[i - 1], stop),
+                    }
+              }
+              routing={routing}
+              onRetryLeg={onRetryLeg}
               selected={stop.id === selectedId}
               onSelect={() => onSelect(stop.id === selectedId ? null : stop.id)}
               onUpdate={onUpdate}
@@ -58,15 +73,17 @@ type RowProps = {
   stop: Stop
   index: number
   count: number
-  kmFromPrevious: number | null
+  incoming: { leg: Leg | undefined; straightKm: number } | null
+  routing: boolean
+  onRetryLeg?: (legId: string) => void
   selected: boolean
   onSelect: () => void
   onUpdate: Props['onUpdate']
   onDelete: () => void
 }
 
-function StopRow({ stop, index, count, kmFromPrevious, selected, onSelect, onUpdate, onDelete }: RowProps) {
-  const { t } = useTranslation()
+function StopRow({ stop, index, count, incoming, routing, onRetryLeg, selected, onSelect, onUpdate, onDelete }: RowProps) {
+  const { t, i18n } = useTranslation()
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: stop.id })
   const [confirmDelete, setConfirmDelete] = useState(false)
   const overnight = stop.nights > 0
@@ -78,9 +95,24 @@ function StopRow({ stop, index, count, kmFromPrevious, selected, onSelect, onUpd
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={`rounded border bg-white ${selected ? 'border-amber-400 ring-2 ring-amber-200' : 'border-slate-200'} ${isDragging ? 'z-10 opacity-80 shadow-lg' : ''}`}
     >
-      {kmFromPrevious !== null && (
-        <div className="border-b border-dashed px-3 py-0.5 text-[11px] text-slate-400">
-          ↓ {t('editor.straightKm', { km: Math.round(kmFromPrevious) })}
+      {incoming && (
+        <div className="border-b border-dashed px-3 py-0.5 text-[11px] text-slate-500">
+          {incoming.leg?.distance_m != null ? (
+            <>↓ {formatKm(incoming.leg.distance_m, i18n.resolvedLanguage)} · {formatDuration(incoming.leg.duration_s ?? 0)}</>
+          ) : incoming.leg?.error ? (
+            <span className="text-amber-700">
+              ↓ {t('editor.noRoute', { km: Math.round(incoming.straightKm) })}{' '}
+              {onRetryLeg && (
+                <button type="button" className="underline" onClick={() => onRetryLeg(incoming.leg!.id)}>
+                  {t('editor.retry')}
+                </button>
+              )}
+            </span>
+          ) : routing ? (
+            <span className="text-slate-400">↓ {t('editor.routing')}</span>
+          ) : (
+            <span className="text-slate-400">↓ {t('editor.straightKm', { km: Math.round(incoming.straightKm) })}</span>
+          )}
         </div>
       )}
       <div className="flex items-center gap-2 px-2 py-2">

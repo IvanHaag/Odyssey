@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router-dom'
@@ -9,6 +10,7 @@ import {
   useAddStop,
   useDeleteStop,
   useDeleteTrip,
+  useLegs,
   useReorderStops,
   useStops,
   useTrip,
@@ -16,7 +18,8 @@ import {
   useUpdateTrip,
 } from '../lib/api'
 import { reverseGeocode } from '../lib/geocode'
-import { straightLineKm } from '../lib/geo'
+import { recomputeLeg, useLegSync } from '../lib/legSync'
+import { distanceSummary } from '../lib/summary'
 import type { Trip } from '../lib/types'
 
 export function TripEditorPage() {
@@ -50,7 +53,10 @@ function Shell({ children }: { children: ReactNode }) {
 function Editor({ trip }: { trip: Trip }) {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
+  const qc = useQueryClient()
   const stops = useStops(trip.id)
+  const legs = useLegs(trip.id)
+  const routing = useLegSync(trip.id, stops.data, legs.data)
   const addStop = useAddStop(trip.id)
   const updateStop = useUpdateStop(trip.id)
   const deleteStop = useDeleteStop(trip.id)
@@ -60,8 +66,8 @@ function Editor({ trip }: { trip: Trip }) {
 
   const list = stops.data ?? []
   const nights = list.reduce((sum, s) => sum + s.nights, 0)
-  const km = Math.round(straightLineKm(list))
-  const error = addStop.error ?? updateStop.error ?? deleteStop.error ?? reorder.error
+  const distanceText = distanceSummary(t, i18n.resolvedLanguage, list, legs.data ?? [])
+  const error = addStop.error ?? updateStop.error ?? deleteStop.error ?? reorder.error ?? legs.error
 
   async function addFromMap(lng: number, lat: number) {
     let name = `${lat.toFixed(4)}, ${lng.toFixed(4)}`
@@ -89,7 +95,7 @@ function Editor({ trip }: { trip: Trip }) {
         <aside className="flex w-[26rem] flex-col gap-4 overflow-y-auto border-r bg-slate-50 p-4">
           <TripDetails trip={trip} />
           <p className="text-xs text-slate-600">
-            {[t('trips.stopsCount', { count: list.length }), t('trips.nightsCount', { count: nights }), list.length > 1 ? t('trips.approxKm', { km }) : null]
+            {[t('trips.stopsCount', { count: list.length }), t('trips.nightsCount', { count: nights }), distanceText]
               .filter(Boolean)
               .join(' · ')}
           </p>
@@ -105,8 +111,14 @@ function Editor({ trip }: { trip: Trip }) {
             />
             <p className="text-xs text-slate-500">{t('editor.clickMapHint')}</p>
             {error && <p className="text-sm text-red-600">{error.message}</p>}
+            {routing.pending > 0 && <p className="text-xs text-sky-700">{t('editor.routingCount', { count: routing.pending })}</p>}
+            {routing.unconfigured && <p className="text-xs text-amber-700">{t('editor.routingUnconfigured')}</p>}
+            {routing.error && <p className="text-xs text-red-600">{t('editor.routingError', { message: routing.error })}</p>}
             <StopList
               stops={list}
+              legs={legs.data}
+              routing={routing.pending > 0}
+              onRetryLeg={(id) => void recomputeLeg(qc, trip.id, id)}
               selectedId={selectedId}
               onSelect={setSelectedId}
               onReorder={(ids) => reorder.mutate(ids)}
@@ -123,7 +135,7 @@ function Editor({ trip }: { trip: Trip }) {
         <div className="flex-1">
           <TripMap
             numbered
-            trips={[{ id: trip.id, stops: list.map((s) => ({ ...s, label: s.name })) }]}
+            trips={[{ id: trip.id, stops: list.map((s) => ({ ...s, label: s.name })), legs: legs.data }]}
             selectedStopId={selectedId}
             onStopClick={setSelectedId}
             onMapClick={(lng, lat) => void addFromMap(lng, lat)}

@@ -7,6 +7,7 @@ import { defineConfig, loadEnv, type Plugin } from 'vite'
 // so `npm run dev` works without the Netlify CLI. Production uses real Netlify Functions.
 const functions: Record<string, string> = {
   '/api/geocode': '/netlify/functions/geocode.mts',
+  '/api/route': '/netlify/functions/route.mts',
 }
 
 function netlifyFunctionsDev(env: Record<string, string>): Plugin {
@@ -21,8 +22,12 @@ function netlifyFunctionsDev(env: Record<string, string>): Plugin {
         if (!file) return next()
         try {
           const mod = await server.ssrLoadModule(file)
+          const chunks: Buffer[] = []
+          for await (const chunk of req) chunks.push(chunk as Buffer)
+          const hasBody = req.method !== 'GET' && req.method !== 'HEAD' && chunks.length > 0
           const request = new Request(url, {
             method: req.method,
+            body: hasBody ? Buffer.concat(chunks) : undefined,
             headers: Object.entries(req.headers).flatMap(([k, v]) =>
               v === undefined ? [] : [[k, Array.isArray(v) ? v.join(', ') : v] as [string, string]],
             ),

@@ -1,0 +1,119 @@
+import { useQueryClient } from '@tanstack/react-query'
+import { useEffect, useRef, useState } from 'react'
+import { keys, LEG_COLUMNS } from './api'
+import { fetchRoute, NoRoute, RoutingNotConfigured } from './route'
+import { supabase } from './supabase'
+import type { Leg, Stop } from './types'
+
+/** Modes the app computes itself. Other modes (custom, drawn, imported: M4/M7) are never replaced automatically. */
+const AUTO_MODES = new Set<Leg['route_mode']>(['fastest', 'no_highways'])
+
+const pairKey = (from: string, to: string) => `${from}>${to}`
+
+export type LegSyncStatus = {
+  /** Legs still waiting for a route. */
+  pending: number
+  /** Routing is not set up (no ORS_API_KEY). */
+  unconfigured: boolean
+  /** Last unexpected error (network, quota...). Per-leg "no route" errors are stored on the leg. */
+  error: string | null
+}
+
+/**
+ * Keeps a trip's legs in step with its stops: every pair of consecutive stops gets a leg with a
+ * stored route, legs between stops that are no longer neighbours are removed. Only the legs that
+ * changed are computed; stored routes are never recomputed just because the page was opened.
+ */
+export function useLegSync(tripId: string, stops: Stop[] | undefined, legs: Leg[] | undefined): LegSyncStatus {
+  const qc = useQueryClient()
+  const running = useRef(false)
+  // After an unexpected error, don't retry until the stops change (avoids hammering the API).
+  const blockedFor = useRef<string | null>(null)
+  const [status, setStatus] = useState<LegSyncStatus>({ pending: 0, unconfigured: false, error: null })
+
+  useEffect(() => {
+    if (!stops || !legs || running.current) return
+    const signature = stops.map((s) => `${s.id}@${s.lng},${s.lat}`).join('|')
+    if (blockedFor.current === signature) return
+    blockedFor.current = null
+
+    const wanted = stops.slice(1).map((to, i) => ({ from: stops[i], to }))
+    const wantedKeys = new Set(wanted.map((p) => pairKey(p.from.id, p.to.id)))
+    const existing = new Set(legs.map((l) => pairKey(l.from_stop_id, l.to_stop_id)))
+
+    const stale = legs.filter((l) => AUTO_MODES.has(l.route_mode) && !wantedKeys.has(pairKey(l.from_stop_id, l.to_stop_id)))
+    const missing = wanted.filter((p) => !existing.has(pairKey(p.from.id, p.to.id)))
+    if (stale.length === 0 && missing.length === 0) return
+
+    running.current = true
+    setStatus({ pending: missing.length, unconfigured: false, error: null })
+
+    void (async () => {
+      try {
+        if (stale.length > 0) {
+          const { error } = await supabase.from('legs').delete().in('id', stale.map((l) => l.id))
+          if (error) throw new Error(error.message)
+        }
+        let left = missing.length
+        for (const { from, to } of missing) {
+          let row: Partial<Leg> & { trip_id: string; from_stop_id: string; to_stop_id: string }
+          try {
+            const route = await fetchRoute([from.lng, from.lat], [to.lng, to.lat])
+            row = {
+              trip_id: tripId,
+              from_stop_id: from.id,
+              to_stop_id: to.id,
+              route_mode: 'fastest',
+              path: route.path,
+              distance_m: route.distance_m,
+              duration_s: route.duration_s,
+              provider: route.provider,
+              computed_at: new Date().toISOString(),
+              error: null,
+            }
+          } catch (err) {
+            if (!(err instanceof NoRoute)) throw err
+            // Store the failure so it isn't retried on every visit; the leg shows a straight line.
+            row = {
+              trip_id: tripId,
+              from_stop_id: from.id,
+              to_stop_id: to.id,
+              route_mode: 'fastest',
+              path: null,
+              provider: 'ors',
+              computed_at: new Date().toISOString(),
+              error: err.message,
+            }
+          }
+          const { error } = await supabase
+            .from('legs')
+            .upsert(row, { onConflict: 'from_stop_id,to_stop_id', ignoreDuplicates: true })
+            .select(LEG_COLUMNS)
+          if (error) throw new Error(error.message)
+          setStatus((s) => ({ ...s, pending: --left }))
+        }
+      } catch (err) {
+        blockedFor.current = signature
+        setStatus({
+          pending: 0,
+          unconfigured: err instanceof RoutingNotConfigured,
+          error: err instanceof RoutingNotConfigured ? null : err instanceof Error ? err.message : String(err),
+        })
+      } finally {
+        running.current = false
+        // Refetch: if stops changed while this ran, the effect runs again with fresh data.
+        await qc.invalidateQueries({ queryKey: keys.legs(tripId) })
+        void qc.invalidateQueries({ queryKey: keys.trips })
+      }
+    })()
+  }, [tripId, stops, legs, qc])
+
+  return status
+}
+
+/** Delete a leg so the sync computes it again (used for "retry" on a failed leg). */
+export async function recomputeLeg(qc: ReturnType<typeof useQueryClient>, tripId: string, legId: string) {
+  const { error } = await supabase.from('legs').delete().eq('id', legId)
+  if (error) throw new Error(error.message)
+  await qc.invalidateQueries({ queryKey: keys.legs(tripId) })
+}

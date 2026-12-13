@@ -4,7 +4,8 @@ import Map, { Layer, Marker, NavigationControl, ScaleControl, Source, type MapRe
 import { bounds, DEFAULT_VIEW, MAP_STYLE } from '../lib/geo'
 
 export type MapStop = { id: string; lng: number; lat: number; nights: number; label?: string }
-export type MapTrip = { id: string; stops: MapStop[]; color?: string }
+export type MapLeg = { from_stop_id: string; to_stop_id: string; path: { coordinates: number[][] } | null }
+export type MapTrip = { id: string; stops: MapStop[]; legs?: MapLeg[]; color?: string }
 
 type Props = {
   trips: MapTrip[]
@@ -21,16 +22,26 @@ export function TripMap({ trips, selectedStopId, onStopClick, onMapClick, number
   const mapRef = useRef<MapRef>(null)
   const allStops = useMemo(() => trips.flatMap((t) => t.stops), [trips])
 
+  // One feature per pair of consecutive stops: the stored road route when there is one,
+  // otherwise a dashed straight line (not routed yet, or no road connection).
   const lines = useMemo(
     () => ({
       type: 'FeatureCollection' as const,
-      features: trips
-        .filter((t) => t.stops.length > 1)
-        .map((t) => ({
-          type: 'Feature' as const,
-          properties: { color: t.color ?? '#0369a1' },
-          geometry: { type: 'LineString' as const, coordinates: t.stops.map((s) => [s.lng, s.lat]) },
-        })),
+      features: trips.flatMap((t) => {
+        const byPair = new globalThis.Map((t.legs ?? []).map((l) => [`${l.from_stop_id}>${l.to_stop_id}`, l]))
+        return t.stops.slice(1).map((to, i) => {
+          const from = t.stops[i]
+          const path = byPair.get(`${from.id}>${to.id}`)?.path
+          return {
+            type: 'Feature' as const,
+            properties: { color: t.color ?? '#0369a1', routed: Boolean(path) },
+            geometry: {
+              type: 'LineString' as const,
+              coordinates: path?.coordinates ?? [[from.lng, from.lat], [to.lng, to.lat]],
+            },
+          }
+        })
+      }),
     }),
     [trips],
   )
@@ -61,11 +72,25 @@ export function TripMap({ trips, selectedStopId, onStopClick, onMapClick, number
       <NavigationControl position="top-right" />
       <ScaleControl position="bottom-left" />
       <Source id="trip-lines" type="geojson" data={lines}>
-        {/* Straight dashed lines until routing (M3) draws real roads. */}
         <Layer
-          id="trip-lines"
+          id="trip-routes-casing"
           type="line"
-          paint={{ 'line-color': ['get', 'color'], 'line-width': 3, 'line-dasharray': [2, 1.5], 'line-opacity': 0.85 }}
+          filter={['==', ['get', 'routed'], true]}
+          layout={{ 'line-join': 'round', 'line-cap': 'round' }}
+          paint={{ 'line-color': '#ffffff', 'line-width': 7, 'line-opacity': 0.9 }}
+        />
+        <Layer
+          id="trip-routes"
+          type="line"
+          filter={['==', ['get', 'routed'], true]}
+          layout={{ 'line-join': 'round', 'line-cap': 'round' }}
+          paint={{ 'line-color': ['get', 'color'], 'line-width': 4 }}
+        />
+        <Layer
+          id="trip-straight"
+          type="line"
+          filter={['==', ['get', 'routed'], false]}
+          paint={{ 'line-color': ['get', 'color'], 'line-width': 3, 'line-dasharray': [2, 1.5], 'line-opacity': 0.7 }}
         />
       </Source>
       {trips.flatMap((t) =>

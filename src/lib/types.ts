@@ -26,6 +26,26 @@ export type Stop = {
   notes: string | null
 }
 
-export type TripWithStops = Trip & { stops: Pick<Stop, 'id' | 'position' | 'lng' | 'lat' | 'nights'>[] }
+export type TripWithStops = Trip & {
+  stops: Pick<Stop, 'id' | 'position' | 'lng' | 'lat' | 'nights'>[]
+  legs: Pick<Leg, 'id' | 'from_stop_id' | 'to_stop_id' | 'path' | 'distance_m' | 'duration_s'>[]
+}
 
 export type NewStop = Pick<Stop, 'name' | 'place_label' | 'lng' | 'lat'>
+
+export type RouteMode = 'fastest' | 'no_highways' | 'custom' | 'drawn' | 'imported'
+export type LineString = { type: 'LineString'; coordinates: number[][] }
+
+export type Leg = {
+  id: string
+  trip_id: string
+  from_stop_id: string
+  to_stop_id: string
+  route_mode: RouteMode
+  path: LineString | null
+  distance_m: number | null
+  duration_s: number | null
+  provider: string | null
+  computed_at: string | null
+  error: string | null
+}

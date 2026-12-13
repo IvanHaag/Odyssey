@@ -28,7 +28,9 @@
     "approxKm": "~{{km}} km en línea recta",
     "defaultGroupName": "Familia",
     "groupName": "Nombre del grupo",
-    "createGroup": "Crear grupo"
+    "createGroup": "Crear grupo",
+    "legsWithoutRoute_one": "{{count}} tramo sin ruta",
+    "legsWithoutRoute_other": "{{count}} tramos sin ruta"
   },
   "language": "Idioma",
   "common": {
@@ -60,6 +62,14 @@
     "dragHandle": "Arrastra para reordenar",
     "straightKm": "{{km}} km en línea recta",
     "deleteTrip": "Borrar este viaje",
-    "deleteTripConfirm": "¿Borrar este viaje y todas sus paradas para toda la familia? No se puede deshacer."
+    "deleteTripConfirm": "¿Borrar este viaje y todas sus paradas para toda la familia? No se puede deshacer.",
+    "routing": "calculando ruta…",
+    "routingCount_one": "Calculando {{count}} ruta…",
+    "routingCount_other": "Calculando {{count}} rutas…",
+    "noRoute": "no se encontró ruta por carretera (~{{km}} km en línea recta)",
+    "retry": "reintentar",
+    "driving": "{{time}} al volante",
+    "routingUnconfigured": "El cálculo de rutas aún no está configurado (falta ORS_API_KEY). Las líneas entre paradas siguen rectas.",
+    "routingError": "No se pudieron calcular las rutas: {{message}}. Cambia una parada para reintentar."
   }
 }

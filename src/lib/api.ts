@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from './supabase'
-import type { Group, NewStop, Stop, Trip, TripWithStops } from './types'
+import type { Group, Leg, NewStop, Stop, Trip, TripWithStops } from './types'
 
 const STOP_COLUMNS = 'id, trip_id, position, name, place_label, lng, lat, kind, nights, notes'
+export const LEG_COLUMNS = 'id, trip_id, from_stop_id, to_stop_id, route_mode, path, distance_m, duration_s, provider, computed_at, error'
 
 function check<T>({ data, error }: { data: T | null; error: { message: string } | null }): T {
   if (error) throw new Error(error.message)
@@ -14,6 +15,7 @@ export const keys = {
   trips: ['trips'] as const,
   trip: (id: string) => ['trip', id] as const,
   stops: (tripId: string) => ['stops', tripId] as const,
+  legs: (tripId: string) => ['legs', tripId] as const,
 }
 
 export function useGroups() {
@@ -30,7 +32,7 @@ export function useTrips() {
       check<TripWithStops[]>(
         await supabase
           .from('trips')
-          .select('*, stops(id, position, lng, lat, nights)')
+          .select('*, stops(id, position, lng, lat, nights), legs(id, from_stop_id, to_stop_id, path, distance_m, duration_s)')
           .order('start_date', { ascending: false, nullsFirst: true })
           .order('created_at', { ascending: false }),
       ).map((t) => ({ ...t, stops: [...t.stops].sort((a, b) => a.position - b.position) })),
@@ -162,5 +164,12 @@ export function useCreateGroup() {
       check(await supabase.from('groups').insert({ name, created_by: data.user.id }))
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: keys.groups }),
+  })
+}
+
+export function useLegs(tripId: string) {
+  return useQuery({
+    queryKey: keys.legs(tripId),
+    queryFn: async () => check<Leg[]>(await supabase.from('legs').select(LEG_COLUMNS).eq('trip_id', tripId)),
   })
 }

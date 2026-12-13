@@ -28,7 +28,9 @@
     "approxKm": "~{{km}} km straight-line",
     "defaultGroupName": "Family",
     "groupName": "Group name",
-    "createGroup": "Create group"
+    "createGroup": "Create group",
+    "legsWithoutRoute_one": "{{count}} leg without route",
+    "legsWithoutRoute_other": "{{count}} legs without route"
   },
   "language": "Language",
   "common": {
@@ -60,6 +62,14 @@
     "dragHandle": "Drag to reorder",
     "straightKm": "{{km}} km straight-line",
     "deleteTrip": "Delete this trip",
-    "deleteTripConfirm": "Delete this trip and all its stops for everyone in the family? This cannot be undone."
+    "deleteTripConfirm": "Delete this trip and all its stops for everyone in the family? This cannot be undone.",
+    "routing": "calculating route…",
+    "routingCount_one": "Calculating {{count}} route…",
+    "routingCount_other": "Calculating {{count}} routes…",
+    "noRoute": "no road route found (~{{km}} km straight)",
+    "retry": "retry",
+    "driving": "{{time}} driving",
+    "routingUnconfigured": "Routing is not set up yet (missing ORS_API_KEY). Lines between stops stay straight.",
+    "routingError": "Could not calculate routes: {{message}}. Change a stop to try again."
   }
 }

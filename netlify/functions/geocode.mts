@@ -1,31 +1,15 @@
 // Geocoding proxy (OpenRouteService / HeiGIT Pelias): keeps the API key server-side and only serves signed-in users.
-//   GET /api/geocode?q=Lisbon&lang=es          -> search (autocomplete)
+//   GET /api/geocode?q=Lisbon&lang=es            -> search (autocomplete)
 //   GET /api/geocode?lng=-9.14&lat=38.72&lang=es -> reverse geocode
 // Response: { results: [{ name, label, lng, lat }] }
-import { createClient } from '@supabase/supabase-js'
+import { HEIGIT, isSignedIn, json } from '../lib/http.mts'
 
 export type GeocodeResult = { name: string; label: string; lng: number; lat: number }
 
 // api.openrouteservice.org was shut down in Nov 2026; geocoding (Pelias) now lives under api.heigit.org.
-const ORS = 'https://api.heigit.org/pelias/v1'
+const PELIAS = `${HEIGIT}/pelias/v1`
 
-function json(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { 'content-type': 'application/json', 'cache-control': status === 200 ? 'private, max-age=3600' : 'no-store' },
-  })
-}
-
-async function isSignedIn(req: Request) {
-  const token = req.headers.get('authorization')?.replace(/^Bearer\s+/i, '')
-  const url = process.env.VITE_SUPABASE_URL
-  const key = process.env.VITE_SUPABASE_ANON_KEY
-  if (!token || !url || !key) return false
-  const { data, error } = await createClient(url, key).auth.getUser(token)
-  return !error && Boolean(data.user)
-}
-
-type OrsFeature = {
+type PeliasFeature = {
   geometry: { coordinates: [number, number] }
   properties: { name?: string; label?: string }
 }
@@ -42,7 +26,7 @@ export default async (req: Request) => {
   const lng = Number(params.get('lng'))
   const lat = Number(params.get('lat'))
 
-  const upstream = new URL(q ? `${ORS}/autocomplete` : `${ORS}/reverse`)
+  const upstream = new URL(q ? `${PELIAS}/autocomplete` : `${PELIAS}/reverse`)
   upstream.searchParams.set('lang', lang)
   upstream.searchParams.set('size', q ? '8' : '1')
   if (q) {
@@ -57,7 +41,7 @@ export default async (req: Request) => {
 
   const res = await fetch(upstream, { headers: { authorization: apiKey } })
   if (!res.ok) return json({ error: 'upstream_error', status: res.status }, 502)
-  const data = (await res.json()) as { features?: OrsFeature[] }
+  const data = (await res.json()) as { features?: PeliasFeature[] }
 
   const results: GeocodeResult[] = (data.features ?? []).map((f) => ({
     name: f.properties.name ?? f.properties.label ?? '',
@@ -65,7 +49,7 @@ export default async (req: Request) => {
     lng: f.geometry.coordinates[0],
     lat: f.geometry.coordinates[1],
   }))
-  return json({ results })
+  return json({ results }, 200, 3600)
 }
 
 export const config = { path: '/api/geocode' }

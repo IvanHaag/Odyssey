@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { AppHeader } from '../components/AppHeader'
 import { TripMap, type MapTrip } from '../components/TripMap'
 import { useCreateGroup, useCreateTrip, useGroups, useTrips } from '../lib/api'
-import { straightLineKm } from '../lib/geo'
+import { distanceSummary } from '../lib/summary'
 import type { TripWithStops } from '../lib/types'
 
 const COLORS = ['#0369a1', '#b45309', '#15803d', '#7e22ce', '#be123c', '#0f766e', '#4338ca', '#a16207']
@@ -22,6 +22,7 @@ export function TripsPage() {
     id: trip.id,
     color: COLORS[i % COLORS.length],
     stops: trip.stops.map((s) => ({ ...s, label: trip.title })),
+    legs: trip.legs,
   }))
 
   async function onCreate(e: FormEvent) {
@@ -79,7 +80,7 @@ export function TripsPage() {
 function TripCard({ trip, color }: { trip: TripWithStops; color: string }) {
   const { t, i18n } = useTranslation()
   const nights = trip.stops.reduce((sum, s) => sum + s.nights, 0)
-  const km = Math.round(straightLineKm(trip.stops))
+  const distanceText = distanceSummary(t, i18n.resolvedLanguage, trip.stops, trip.legs)
   const fmt = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString(i18n.resolvedLanguage, { dateStyle: 'medium' })
   const dates = trip.start_date ? `${fmt(trip.start_date)}${trip.end_date ? ` – ${fmt(trip.end_date)}` : ''}` : null
 
@@ -95,7 +96,7 @@ function TripCard({ trip, color }: { trip: TripWithStops; color: string }) {
           {[
             t('trips.stopsCount', { count: trip.stops.length }),
             t('trips.nightsCount', { count: nights }),
-            trip.stops.length > 1 ? t('trips.approxKm', { km }) : null,
+            distanceText,
           ]
             .filter(Boolean)
             .join(' · ')}

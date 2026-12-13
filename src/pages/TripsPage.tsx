@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import { AppHeader } from '../components/AppHeader'
 import { TripMap, type MapTrip } from '../components/TripMap'
-import { useCreateTrip, useGroups, useTrips } from '../lib/api'
+import { useCreateGroup, useCreateTrip, useGroups, useTrips } from '../lib/api'
 import { straightLineKm } from '../lib/geo'
 import type { TripWithStops } from '../lib/types'
 
@@ -39,7 +39,7 @@ export function TripsPage() {
           <h2 className="font-medium">{t('trips.title')}</h2>
 
           {groups.isSuccess && !group ? (
-            <p className="rounded bg-amber-50 p-3 text-sm text-amber-800">{t('trips.noGroup')}</p>
+            <CreateGroup />
           ) : (
             <form onSubmit={onCreate} className="flex gap-2">
               <input
@@ -102,5 +102,39 @@ function TripCard({ trip, color }: { trip: TripWithStops; color: string }) {
         </p>
       </Link>
     </li>
+  )
+}
+
+function CreateGroup() {
+  const { t } = useTranslation()
+  const createGroup = useCreateGroup()
+  const [name, setName] = useState(t('trips.defaultGroupName'))
+
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (name.trim()) createGroup.mutate(name.trim())
+      }}
+      className="space-y-2 rounded bg-amber-50 p-3 text-sm"
+    >
+      <p className="text-amber-900">{t('trips.noGroup')}</p>
+      <div className="flex gap-2">
+        <input
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          maxLength={80}
+          aria-label={t('trips.groupName')}
+          className="min-w-0 flex-1 rounded border border-slate-300 bg-white px-3 py-1.5"
+        />
+        <button
+          disabled={!name.trim() || createGroup.isPending}
+          className="rounded bg-sky-700 px-3 py-1.5 font-medium text-white disabled:opacity-50"
+        >
+          {t('trips.createGroup')}
+        </button>
+      </div>
+      {createGroup.error && <p className="text-red-600">{createGroup.error.message}</p>}
+    </form>
   )
 }

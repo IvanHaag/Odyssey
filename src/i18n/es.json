@@ -20,12 +20,15 @@
     "empty": "Todavía no hay viajes.",
     "new": "Nuevo viaje",
     "newPlaceholder": "Nombre del viaje, p. ej. Verano 2024 Portugal",
-    "noGroup": "Todavía no estás en un grupo familiar, así que no puedes crear viajes. Pide al propietario que te añada.",
+    "noGroup": "Todavía no estás en un grupo familiar. Crea uno para empezar a añadir viajes (serás su propietario), o pide al propietario de un grupo existente que te invite.",
     "stopsCount_one": "{{count}} parada",
     "stopsCount_other": "{{count}} paradas",
     "nightsCount_one": "{{count}} noche",
     "nightsCount_other": "{{count}} noches",
-    "approxKm": "~{{km}} km en línea recta"
+    "approxKm": "~{{km}} km en línea recta",
+    "defaultGroupName": "Familia",
+    "groupName": "Nombre del grupo",
+    "createGroup": "Crear grupo"
   },
   "language": "Idioma",
   "common": {

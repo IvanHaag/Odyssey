@@ -43,4 +43,5 @@ function netlifyFunctionsDev(env: Record<string, string>): Plugin {
 
 export default defineConfig(({ mode }) => ({
   plugins: [react(), tailwindcss(), netlifyFunctionsDev(loadEnv(mode, process.cwd(), ''))],
+  worker: { format: 'es' },
 }))

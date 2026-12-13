@@ -28,4 +28,4 @@ export function bounds(points: Point[]): [[number, number], [number, number]] | 
 }
 
 export const MAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty'
-export const DEFAULT_VIEW = { longitude: -3.7, latitude: 40.4, zoom: 5.5 }
+export const DEFAULT_VIEW = { longitude: -58.38, latitude: -34.6, zoom: 10 }

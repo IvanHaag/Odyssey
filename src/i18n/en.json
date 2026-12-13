@@ -20,12 +20,15 @@
     "empty": "No trips yet.",
     "new": "New trip",
     "newPlaceholder": "Trip name, e.g. Summer 2024 Portugal",
-    "noGroup": "You are not in a family group yet, so trips cannot be created. Ask the owner to add you.",
+    "noGroup": "You are not in a family group yet. Create one to start adding trips (you become its owner), or ask the owner of an existing group to invite you.",
     "stopsCount_one": "{{count}} stop",
     "stopsCount_other": "{{count}} stops",
     "nightsCount_one": "{{count}} night",
     "nightsCount_other": "{{count}} nights",
-    "approxKm": "~{{km}} km straight-line"
+    "approxKm": "~{{km}} km straight-line",
+    "defaultGroupName": "Family",
+    "groupName": "Group name",
+    "createGroup": "Create group"
   },
   "language": "Language",
   "common": {

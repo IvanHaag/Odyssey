@@ -3,8 +3,27 @@
   publish = "dist"
   functions = "netlify/functions"
 
-# SPA fallback for client-side routes
+# Node is pinned in .nvmrc (24, same as local development).
+
+# The API (/api/route, /api/geocode, /api/pois) is served by the functions in netlify/functions: each declares
+# its path in `export const config`. Netlify checks functions before redirects, so the SPA fallback below
+# doesn't catch /api/*.
+
+# SPA fallback for client-side routes (/trips/…): any path with no file or function gets the app.
 [[redirects]]
   from = "/*"
   to = "/index.html"
   status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+
+# Vite puts a content hash in every file name under /assets, so they can be cached for good.
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"

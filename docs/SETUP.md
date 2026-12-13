@@ -14,7 +14,7 @@ Go to **Project Settings → API** (or **Connect → App Frameworks**):
 |---|---|
 | Project URL (`https://<ref>.supabase.co`, **without** `/rest/v1/`) | `VITE_SUPABASE_URL` |
 | `anon` / publishable key | `VITE_SUPABASE_ANON_KEY` |
-| `service_role` / secret key | `SUPABASE_SERVICE_ROLE_KEY` (**server only**: Netlify env, never in the browser or git) |
+| `service_role` / secret key | Not needed yet: nothing uses it. Keep it out of `.env` and Netlify until a feature does. |
 
 The `<ref>` in the URL is the **project ref**, which you need for the next step.
 
@@ -69,10 +69,22 @@ Category search on the map (fuel, food, lodging…) needs no key. At street leve
 
 ## 3. Netlify
 
-1. **Add new site → Import an existing project → GitHub →** `IvanHaag/Odyssey`.
-2. Netlify reads `netlify.toml` for the build settings (`npm run build`, `dist`, functions in `netlify/functions`).
-3. **Site configuration → Environment variables:** add `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, and later `ORS_API_KEY`.
-4. Deploy, then put the site URL into Supabase's Site URL and Redirect URLs (see above).
+1. **Add new site → Import an existing project → GitHub →** `IvanHaag/Odyssey`, branch `main`.
+2. Leave the build settings empty: Netlify reads them from `netlify.toml` (`npm run build`, publish `dist`, functions in `netlify/functions`). Node is pinned to 24 by `.nvmrc`.
+3. **Site configuration → Environment variables**, before the first deploy (the `VITE_` values are baked into the build, so changing them later needs a new deploy):
+
+   | Variable | Value | Scope |
+   |---|---|---|
+   | `VITE_SUPABASE_URL` | `https://<ref>.supabase.co` | Builds |
+   | `VITE_SUPABASE_ANON_KEY` | the anon / publishable key | Builds |
+   | `ORS_API_KEY` | the HeiGIT key | Functions (mark it **secret**) |
+
+   Never give `ORS_API_KEY` a `VITE_` prefix: that would put it in the public JavaScript.
+4. **Deploy site.** Optionally rename it under **Site configuration → Site details** (e.g. `odyssey-family`).
+5. In Supabase, **Authentication → URL Configuration**: set **Site URL** to the Netlify URL and add `https://<your-site>.netlify.app/**` to **Redirect URLs** (keep the localhost one for development).
+6. Check it: sign in, open a trip, add a stop by search (uses `/api/geocode`), and look for road routes (`/api/route`).
+
+Every push to `main` deploys again. The functions run on Netlify's free tier; each call has a 10 s limit, which is why `/api/pois` gives up after about 8.5 s and says the servers are busy.
 
 ## 4. Local development
 

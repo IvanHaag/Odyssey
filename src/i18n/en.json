@@ -1,0 +1,7 @@
+{
+  "app": { "name": "Odyssey", "tagline": "Our family road trips, on one map" },
+  "nav": { "trips": "Trips", "signOut": "Sign out" },
+  "auth": { "title": "Sign in", "email": "Email", "password": "Password", "submit": "Sign in", "forgot": "Forgot password?", "notConfigured": "Supabase is not configured yet. Copy .env.example to .env and fill in the project URL and anon key." },
+  "trips": { "title": "Trips", "empty": "No trips yet." },
+  "language": "Language"
+}

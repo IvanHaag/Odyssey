@@ -1,0 +1,71 @@
+# Setup
+
+## 1. Supabase
+
+### Create the project
+1. Sign in at https://supabase.com/dashboard and click **New project**.
+2. Name it `odyssey`, set a strong **database password** and keep it in your password manager (the CLI asks for it), and pick the region closest to you (e.g. Frankfurt or Paris for Europe). Use the Free plan.
+3. Wait about a minute for the project to start.
+
+### Copy the keys
+Go to **Project Settings → API** (or **Connect → App Frameworks**):
+
+| Value | Goes into |
+|---|---|
+| Project URL (`https://<ref>.supabase.co`) | `VITE_SUPABASE_URL` |
+| `anon` / publishable key | `VITE_SUPABASE_ANON_KEY` |
+| `service_role` / secret key | `SUPABASE_SERVICE_ROLE_KEY` (**server only**: Netlify env, never in the browser or git) |
+
+The `<ref>` in the URL is the **project ref**, which you need for the next step.
+
+Locally: copy `.env.example` to `.env` and fill in the values. `.env` is git-ignored.
+
+### Push the database schema
+From the repo root:
+
+```sh
+npx supabase login                          # opens the browser once
+npx supabase link --project-ref <ref>       # asks for the database password
+npx supabase db push                        # applies supabase/migrations/*
+```
+
+Check in **Table Editor** that `profiles`, `groups`, `trips`, `stops`, `legs`, `pois`, `photos` and `imports` exist and show **RLS enabled**.
+
+### Auth settings (invite-only)
+In **Authentication**:
+
+1. **Sign In / Providers → Email:** enabled. Turn **off** "Allow new users to sign up". Invites still work.
+2. **URL Configuration:**
+   - Site URL: your Netlify URL (e.g. `https://odyssey-family.netlify.app`). Use `http://localhost:5173` until the site exists.
+   - Redirect URLs: add `http://localhost:5173/**` and `https://<your-site>.netlify.app/**`.
+3. **Emails:** the built-in sender is limited to a few emails an hour. That's enough for a family PoC; add custom SMTP later if invites get stuck.
+
+### Create yourself and the family group (until the invite UI exists in M1)
+1. **Authentication → Users → Add user → Create new user**: your email + a password, with **Auto Confirm User** checked.
+2. **SQL Editor**, run (replace the email):
+
+```sql
+with me as (select id from auth.users where email = 'you@example.com')
+insert into public.groups (name, created_by)
+select 'Family', id from me;
+```
+
+The trigger makes you the group's owner. Then sign in at http://localhost:5173.
+
+### Free-plan note
+A free project **pauses after about a week without activity**. Restore it from the dashboard; no data is lost.
+
+## 2. Netlify
+
+1. **Add new site → Import an existing project → GitHub →** `IvanHaag/Odyssey`.
+2. Netlify reads `netlify.toml` for the build settings (`npm run build`, `dist`, functions in `netlify/functions`).
+3. **Site configuration → Environment variables:** add `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, and later `ORS_API_KEY`.
+4. Deploy, then put the site URL into Supabase's Site URL and Redirect URLs (see above).
+
+## 3. Local development
+
+```sh
+npm install
+npm run dev      # http://localhost:5173
+npm run build    # type-check + production build
+```

@@ -1,0 +1,7 @@
+{
+  "app": { "name": "Odyssey", "tagline": "Nuestros viajes en familia, en un solo mapa" },
+  "nav": { "trips": "Viajes", "signOut": "Cerrar sesión" },
+  "auth": { "title": "Iniciar sesión", "email": "Correo", "password": "Contraseña", "submit": "Entrar", "forgot": "¿Olvidaste tu contraseña?", "notConfigured": "Supabase todavía no está configurado. Copia .env.example a .env y completa la URL del proyecto y la anon key." },
+  "trips": { "title": "Viajes", "empty": "Todavía no hay viajes." },
+  "language": "Idioma"
+}

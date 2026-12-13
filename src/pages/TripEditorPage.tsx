@@ -8,7 +8,10 @@ import { StopList } from '../components/StopList'
 import { TripMap } from '../components/TripMap'
 import {
   useAddStop,
+  useCreateDayTrip,
+  useDayTrips,
   useDeleteStop,
+  useMoveStop,
   useDeleteTrip,
   useLegs,
   useReorderStops,
@@ -18,6 +21,7 @@ import {
   useUpdateTrip,
 } from '../lib/api'
 import { reverseGeocode } from '../lib/geocode'
+import { buildItinerary } from '../lib/itinerary'
 import { recomputeLeg, useLegSync } from '../lib/legSync'
 import { distanceSummary } from '../lib/summary'
 import type { Trip } from '../lib/types'
@@ -27,8 +31,9 @@ export function TripEditorPage() {
   const { t } = useTranslation()
   const trip = useTrip(tripId)
   const stops = useStops(tripId)
+  const dayTrips = useDayTrips(tripId)
 
-  if (trip.isLoading || stops.isLoading) return <Shell><p className="p-4 text-sm text-slate-500">{t('common.loading')}</p></Shell>
+  if (trip.isLoading || stops.isLoading || dayTrips.isLoading) return <Shell><p className="p-4 text-sm text-slate-500">{t('common.loading')}</p></Shell>
   if (trip.error || !trip.data)
     return (
       <Shell>
@@ -55,8 +60,11 @@ function Editor({ trip }: { trip: Trip }) {
   const navigate = useNavigate()
   const qc = useQueryClient()
   const stops = useStops(trip.id)
+  const dayTrips = useDayTrips(trip.id)
   const legs = useLegs(trip.id)
-  const routing = useLegSync(trip.id, stops.data, legs.data)
+  const routing = useLegSync(trip.id, stops.data, dayTrips.data, legs.data)
+  const moveStop = useMoveStop(trip.id)
+  const createDayTrip = useCreateDayTrip(trip.id)
   const addStop = useAddStop(trip.id)
   const updateStop = useUpdateStop(trip.id)
   const deleteStop = useDeleteStop(trip.id)
@@ -65,9 +73,11 @@ function Editor({ trip }: { trip: Trip }) {
   const [fitKey, setFitKey] = useState('initial')
 
   const list = stops.data ?? []
+  const dayTripList = dayTrips.data ?? []
+  const itinerary = buildItinerary(list, dayTripList)
   const nights = list.reduce((sum, s) => sum + s.nights, 0)
-  const distanceText = distanceSummary(t, i18n.resolvedLanguage, list, legs.data ?? [])
-  const error = addStop.error ?? updateStop.error ?? deleteStop.error ?? reorder.error ?? legs.error
+  const distanceText = distanceSummary(t, i18n.resolvedLanguage, list, dayTripList, legs.data ?? [])
+  const error = addStop.error ?? updateStop.error ?? deleteStop.error ?? reorder.error ?? moveStop.error ?? createDayTrip.error ?? legs.error ?? dayTrips.error
 
   async function addFromMap(lng: number, lat: number) {
     let name = `${lat.toFixed(4)}, ${lng.toFixed(4)}`
@@ -116,12 +126,15 @@ function Editor({ trip }: { trip: Trip }) {
             {routing.error && <p className="text-xs text-red-600">{t('editor.routingError', { message: routing.error })}</p>}
             <StopList
               stops={list}
+              dayTrips={dayTripList}
               legs={legs.data}
               routing={routing.pending > 0}
               onRetryLeg={(id) => void recomputeLeg(qc, trip.id, id)}
               selectedId={selectedId}
               onSelect={setSelectedId}
-              onReorder={(ids) => reorder.mutate(ids)}
+              onReorder={(ids, dayTripId) => reorder.mutate({ ids, dayTripId })}
+              onMove={(stopId, dayTripId, index) => moveStop.mutate({ stopId, dayTripId, index })}
+              onCreateDayTrip={(baseStopId, stopId) => createDayTrip.mutate({ baseStopId, stopId })}
               onUpdate={(patch) => updateStop.mutate(patch)}
               onDelete={(id) => {
                 deleteStop.mutate(id)
@@ -135,7 +148,14 @@ function Editor({ trip }: { trip: Trip }) {
         <div className="flex-1">
           <TripMap
             numbered
-            trips={[{ id: trip.id, stops: list.map((s) => ({ ...s, label: s.name })), legs: legs.data }]}
+            trips={[
+              {
+                id: trip.id,
+                stops: list.map((s) => ({ ...s, label: itinerary.labels.get(s.id) ?? '', title: s.name, dayTrip: Boolean(s.day_trip_id) })),
+                pairs: itinerary.pairs.map((p) => ({ fromId: p.from.id, toId: p.to.id, kind: p.kind })),
+                legs: legs.data,
+              },
+            ]}
             selectedStopId={selectedId}
             onStopClick={setSelectedId}
             onMapClick={(lng, lat) => void addFromMap(lng, lat)}

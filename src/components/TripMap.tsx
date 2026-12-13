@@ -1,45 +1,62 @@
-import type { MapLayerMouseEvent } from 'maplibre-gl'
+import type { ExpressionSpecification, MapLayerMouseEvent } from 'maplibre-gl'
 import { useEffect, useMemo, useRef } from 'react'
 import Map, { Layer, Marker, NavigationControl, ScaleControl, Source, type MapRef } from 'react-map-gl/maplibre'
 import { bounds, DEFAULT_VIEW, MAP_STYLE } from '../lib/geo'
 
-export type MapStop = { id: string; lng: number; lat: number; nights: number; label?: string }
+export type MapStop = {
+  id: string
+  lng: number
+  lat: number
+  nights: number
+  /** "2", "2a"… */
+  label: string
+  title?: string
+  /** Part of a day trip (drawn smaller). */
+  dayTrip?: boolean
+}
+export type MapPair = { fromId: string; toId: string; kind: 'main' | 'day' }
 export type MapLeg = { from_stop_id: string; to_stop_id: string; path: { coordinates: number[][] } | null }
-export type MapTrip = { id: string; stops: MapStop[]; legs?: MapLeg[]; color?: string }
+export type MapTrip = { id: string; stops: MapStop[]; pairs: MapPair[]; legs?: MapLeg[]; color?: string }
 
 type Props = {
   trips: MapTrip[]
   selectedStopId?: string | null
   onStopClick?: (id: string) => void
   onMapClick?: (lng: number, lat: number) => void
-  /** Numbered markers for a single trip; small dots otherwise. */
+  /** Labelled markers for a single trip; small dots otherwise. */
   numbered?: boolean
   /** Changes to this value re-fit the map to all stops. */
   fitKey?: string
 }
 
+const DEFAULT_COLOR = '#0369a1'
+
 export function TripMap({ trips, selectedStopId, onStopClick, onMapClick, numbered, fitKey }: Props) {
   const mapRef = useRef<MapRef>(null)
   const allStops = useMemo(() => trips.flatMap((t) => t.stops), [trips])
 
-  // One feature per pair of consecutive stops: the stored road route when there is one,
-  // otherwise a dashed straight line (not routed yet, or no road connection).
+  // One feature per leg pair: the stored road route when there is one, otherwise a straight line.
   const lines = useMemo(
     () => ({
       type: 'FeatureCollection' as const,
       features: trips.flatMap((t) => {
-        const byPair = new globalThis.Map((t.legs ?? []).map((l) => [`${l.from_stop_id}>${l.to_stop_id}`, l]))
-        return t.stops.slice(1).map((to, i) => {
-          const from = t.stops[i]
-          const path = byPair.get(`${from.id}>${to.id}`)?.path
-          return {
-            type: 'Feature' as const,
-            properties: { color: t.color ?? '#0369a1', routed: Boolean(path) },
-            geometry: {
-              type: 'LineString' as const,
-              coordinates: path?.coordinates ?? [[from.lng, from.lat], [to.lng, to.lat]],
+        const stopById = new globalThis.Map(t.stops.map((s) => [s.id, s]))
+        const legByPair = new globalThis.Map((t.legs ?? []).map((l) => [`${l.from_stop_id}>${l.to_stop_id}`, l]))
+        return t.pairs.flatMap((p) => {
+          const from = stopById.get(p.fromId)
+          const to = stopById.get(p.toId)
+          if (!from || !to) return []
+          const path = legByPair.get(`${p.fromId}>${p.toId}`)?.path
+          return [
+            {
+              type: 'Feature' as const,
+              properties: { color: t.color ?? DEFAULT_COLOR, routed: Boolean(path), kind: p.kind },
+              geometry: {
+                type: 'LineString' as const,
+                coordinates: path?.coordinates ?? [[from.lng, from.lat], [to.lng, to.lat]],
+              },
             },
-          }
+          ]
         })
       }),
     }),
@@ -55,6 +72,11 @@ export function TripMap({ trips, selectedStopId, onStopClick, onMapClick, number
     // Only re-fit when the caller says so, not on every stop edit.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fitKey])
+
+  const isMain: ExpressionSpecification = ['==', ['get', 'kind'], 'main']
+  const isDay: ExpressionSpecification = ['==', ['get', 'kind'], 'day']
+  const routed: ExpressionSpecification = ['==', ['get', 'routed'], true]
+  const straight: ExpressionSpecification = ['==', ['get', 'routed'], false]
 
   return (
     <Map
@@ -72,29 +94,43 @@ export function TripMap({ trips, selectedStopId, onStopClick, onMapClick, number
       <NavigationControl position="top-right" />
       <ScaleControl position="bottom-left" />
       <Source id="trip-lines" type="geojson" data={lines}>
+        {/* Day trips first (underneath): thinner and lighter. */}
         <Layer
-          id="trip-routes-casing"
+          id="day-routes"
           type="line"
-          filter={['==', ['get', 'routed'], true]}
+          filter={['all', isDay, routed]}
+          layout={{ 'line-join': 'round', 'line-cap': 'round' }}
+          paint={{ 'line-color': ['get', 'color'], 'line-width': 2.5, 'line-opacity': 0.55 }}
+        />
+        <Layer
+          id="day-straight"
+          type="line"
+          filter={['all', isDay, straight]}
+          paint={{ 'line-color': ['get', 'color'], 'line-width': 2, 'line-dasharray': [1, 1.5], 'line-opacity': 0.5 }}
+        />
+        <Layer
+          id="main-routes-casing"
+          type="line"
+          filter={['all', isMain, routed]}
           layout={{ 'line-join': 'round', 'line-cap': 'round' }}
           paint={{ 'line-color': '#ffffff', 'line-width': 7, 'line-opacity': 0.9 }}
         />
         <Layer
-          id="trip-routes"
+          id="main-routes"
           type="line"
-          filter={['==', ['get', 'routed'], true]}
+          filter={['all', isMain, routed]}
           layout={{ 'line-join': 'round', 'line-cap': 'round' }}
           paint={{ 'line-color': ['get', 'color'], 'line-width': 4 }}
         />
         <Layer
-          id="trip-straight"
+          id="main-straight"
           type="line"
-          filter={['==', ['get', 'routed'], false]}
+          filter={['all', isMain, straight]}
           paint={{ 'line-color': ['get', 'color'], 'line-width': 3, 'line-dasharray': [2, 1.5], 'line-opacity': 0.7 }}
         />
       </Source>
       {trips.flatMap((t) =>
-        t.stops.map((s, i) => {
+        t.stops.map((s) => {
           const selected = s.id === selectedStopId
           const overnight = s.nights > 0
           return (
@@ -108,19 +144,33 @@ export function TripMap({ trips, selectedStopId, onStopClick, onMapClick, number
               }}
             >
               {numbered ? (
-                <div
-                  title={s.label}
-                  className={`flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border-2 text-xs font-bold shadow ${
-                    overnight ? 'border-white bg-indigo-700 text-white' : 'border-white bg-sky-600 text-white'
-                  } ${selected ? 'ring-4 ring-amber-400' : ''}`}
-                >
-                  {overnight ? '☾' : i + 1}
-                </div>
+                s.dayTrip ? (
+                  <div
+                    title={s.title}
+                    className={`flex h-5 min-w-5 cursor-pointer items-center justify-center rounded-full border-2 border-white bg-teal-600 px-1 text-[10px] font-bold text-white shadow ${
+                      selected ? 'ring-4 ring-amber-400' : ''
+                    }`}
+                  >
+                    {s.label}
+                  </div>
+                ) : (
+                  <div
+                    title={s.title}
+                    className={`relative flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border-2 border-white text-xs font-bold text-white shadow ${
+                      overnight ? 'bg-indigo-700' : 'bg-sky-600'
+                    } ${selected ? 'ring-4 ring-amber-400' : ''}`}
+                  >
+                    {s.label}
+                    {overnight && (
+                      <span className="absolute -right-2 -top-2 rounded-full bg-white px-0.5 text-[10px] leading-none text-indigo-700">☾</span>
+                    )}
+                  </div>
+                )
               ) : (
                 <div
-                  title={s.label}
-                  className="h-3 w-3 rounded-full border-2 border-white shadow"
-                  style={{ background: t.color ?? '#0369a1' }}
+                  title={s.title}
+                  className={`rounded-full border-2 border-white shadow ${s.dayTrip ? 'h-2 w-2 opacity-70' : 'h-3 w-3'}`}
+                  style={{ background: t.color ?? DEFAULT_COLOR }}
                 />
               )}
             </Marker>

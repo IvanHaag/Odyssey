@@ -12,21 +12,25 @@ export function formatDuration(seconds: number) {
 }
 
 type LegLike = { from_stop_id: string; to_stop_id: string; distance_m: number | null; duration_s: number | null }
+type PairLike = { from: { id: string }; to: { id: string }; kind: 'main' | 'day' }
 
-/** Totals over the legs that connect consecutive stops; complete = every pair has a routed leg. */
-export function routeTotals(stopIds: string[], legs: LegLike[]) {
+/** Totals over the given leg pairs, split into main route and day trips. */
+export function routeTotals(pairs: PairLike[], legs: LegLike[]) {
   const byPair = new Map(legs.map((l) => [`${l.from_stop_id}>${l.to_stop_id}`, l]))
-  let distance = 0
-  let duration = 0
-  let routed = 0
-  for (let i = 1; i < stopIds.length; i++) {
-    const leg = byPair.get(`${stopIds[i - 1]}>${stopIds[i]}`)
-    if (leg?.distance_m != null) {
-      distance += leg.distance_m
-      duration += leg.duration_s ?? 0
-      routed++
+  const totals = { main: 0, mainDuration: 0, day: 0, routed: 0, missing: 0 }
+  for (const p of pairs) {
+    const leg = byPair.get(`${p.from.id}>${p.to.id}`)
+    if (leg?.distance_m == null) {
+      totals.missing++
+      continue
+    }
+    totals.routed++
+    if (p.kind === 'main') {
+      totals.main += leg.distance_m
+      totals.mainDuration += leg.duration_s ?? 0
+    } else {
+      totals.day += leg.distance_m
     }
   }
-  const pairs = Math.max(0, stopIds.length - 1)
-  return { distance, duration, routed, missing: pairs - routed, complete: pairs > 0 && routed === pairs }
+  return totals
 }

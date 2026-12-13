@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { AppHeader } from '../components/AppHeader'
 import { TripMap, type MapTrip } from '../components/TripMap'
 import { useCreateGroup, useCreateTrip, useGroups, useTrips } from '../lib/api'
+import { buildItinerary } from '../lib/itinerary'
 import { distanceSummary } from '../lib/summary'
 import type { TripWithStops } from '../lib/types'
 
@@ -18,12 +19,16 @@ export function TripsPage() {
   const [title, setTitle] = useState('')
 
   const group = groups.data?.[0]
-  const mapTrips: MapTrip[] = (trips.data ?? []).map((trip, i) => ({
-    id: trip.id,
-    color: COLORS[i % COLORS.length],
-    stops: trip.stops.map((s) => ({ ...s, label: trip.title })),
-    legs: trip.legs,
-  }))
+  const mapTrips: MapTrip[] = (trips.data ?? []).map((trip, i) => {
+    const itinerary = buildItinerary(trip.stops, trip.day_trips)
+    return {
+      id: trip.id,
+      color: COLORS[i % COLORS.length],
+      stops: trip.stops.map((s) => ({ ...s, label: itinerary.labels.get(s.id) ?? '', title: trip.title, dayTrip: Boolean(s.day_trip_id) })),
+      pairs: itinerary.pairs.map((p) => ({ fromId: p.from.id, toId: p.to.id, kind: p.kind })),
+      legs: trip.legs,
+    }
+  })
 
   async function onCreate(e: FormEvent) {
     e.preventDefault()
@@ -80,7 +85,7 @@ export function TripsPage() {
 function TripCard({ trip, color }: { trip: TripWithStops; color: string }) {
   const { t, i18n } = useTranslation()
   const nights = trip.stops.reduce((sum, s) => sum + s.nights, 0)
-  const distanceText = distanceSummary(t, i18n.resolvedLanguage, trip.stops, trip.legs)
+  const distanceText = distanceSummary(t, i18n.resolvedLanguage, trip.stops, trip.day_trips, trip.legs)
   const fmt = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString(i18n.resolvedLanguage, { dateStyle: 'medium' })
   const dates = trip.start_date ? `${fmt(trip.start_date)}${trip.end_date ? ` – ${fmt(trip.end_date)}` : ''}` : null
 

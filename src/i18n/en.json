@@ -30,7 +30,8 @@
     "groupName": "Group name",
     "createGroup": "Create group",
     "legsWithoutRoute_one": "{{count}} leg without route",
-    "legsWithoutRoute_other": "{{count}} legs without route"
+    "legsWithoutRoute_other": "{{count}} legs without route",
+    "dayTripKm": "+{{km}} day trips"
   },
   "language": "Language",
   "common": {
@@ -70,6 +71,19 @@
     "retry": "retry",
     "driving": "{{time}} driving",
     "routingUnconfigured": "Routing is not set up yet (missing ORS_API_KEY). Lines between stops stay straight.",
-    "routingError": "Could not calculate routes: {{message}}. Change a stop to try again."
+    "routingError": "Could not calculate routes: {{message}}. Change a stop to try again.",
+    "dayTripN": "Day trip {{n}}",
+    "dayTripsCount_one": "{{count}} day trip",
+    "dayTripsCount_other": "{{count}} day trips",
+    "dropNewDayTrip": "Drop here: new day trip from {{label}}",
+    "dropIntoDayTrip": "Drop here: add to this day trip",
+    "backToBase": "↩ back to {{label}}:",
+    "moveToMain": "Move to the main route",
+    "dayTripFrom": "Day trip from",
+    "chooseBase": "Choose a base stop…",
+    "baseCannotNest": "This stop is a base for day trips, so it stays on the main route. Move its day trips out first.",
+    "deleteBaseWarning": "Its day trips are deleted too.",
+    "expand": "Show day trips",
+    "collapse": "Hide day trips"
   }
 }

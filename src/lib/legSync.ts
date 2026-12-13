@@ -3,12 +3,12 @@ import { useEffect, useRef, useState } from 'react'
 import { keys, LEG_COLUMNS } from './api'
 import { fetchRoute, NoRoute, RoutingNotConfigured } from './route'
 import { supabase } from './supabase'
-import type { Leg, Stop } from './types'
+import { buildItinerary, pairKey } from './itinerary'
+import type { DayTrip, Leg, Stop } from './types'
 
 /** Modes the app computes itself. Other modes (custom, drawn, imported: M4/M7) are never replaced automatically. */
 const AUTO_MODES = new Set<Leg['route_mode']>(['fastest', 'no_highways'])
 
-const pairKey = (from: string, to: string) => `${from}>${to}`
 
 export type LegSyncStatus = {
   /** Legs still waiting for a route. */
@@ -20,11 +20,17 @@ export type LegSyncStatus = {
 }
 
 /**
- * Keeps a trip's legs in step with its stops: every pair of consecutive stops gets a leg with a
+ * Keeps a trip's legs in step with its stops: every pair of consecutive main-route stops, and each
+ * hop of a day trip (base -> A -> B -> base), gets a leg with a
  * stored route, legs between stops that are no longer neighbours are removed. Only the legs that
  * changed are computed; stored routes are never recomputed just because the page was opened.
  */
-export function useLegSync(tripId: string, stops: Stop[] | undefined, legs: Leg[] | undefined): LegSyncStatus {
+export function useLegSync(
+  tripId: string,
+  stops: Stop[] | undefined,
+  dayTrips: DayTrip[] | undefined,
+  legs: Leg[] | undefined,
+): LegSyncStatus {
   const qc = useQueryClient()
   const running = useRef(false)
   // After an unexpected error, don't retry until the stops change (avoids hammering the API).
@@ -32,12 +38,12 @@ export function useLegSync(tripId: string, stops: Stop[] | undefined, legs: Leg[
   const [status, setStatus] = useState<LegSyncStatus>({ pending: 0, unconfigured: false, error: null })
 
   useEffect(() => {
-    if (!stops || !legs || running.current) return
-    const signature = stops.map((s) => `${s.id}@${s.lng},${s.lat}`).join('|')
+    if (!stops || !dayTrips || !legs || running.current) return
+    const { pairs: wanted } = buildItinerary(stops, dayTrips)
+    const signature = wanted.map((p) => `${p.from.id}@${p.from.lng},${p.from.lat}>${p.to.id}@${p.to.lng},${p.to.lat}`).join('|')
     if (blockedFor.current === signature) return
     blockedFor.current = null
 
-    const wanted = stops.slice(1).map((to, i) => ({ from: stops[i], to }))
     const wantedKeys = new Set(wanted.map((p) => pairKey(p.from.id, p.to.id)))
     const existing = new Set(legs.map((l) => pairKey(l.from_stop_id, l.to_stop_id)))
 
@@ -106,7 +112,7 @@ export function useLegSync(tripId: string, stops: Stop[] | undefined, legs: Leg[
         void qc.invalidateQueries({ queryKey: keys.trips })
       }
     })()
-  }, [tripId, stops, legs, qc])
+  }, [tripId, stops, dayTrips, legs, qc])
 
   return status
 }

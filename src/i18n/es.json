@@ -30,7 +30,8 @@
     "groupName": "Nombre del grupo",
     "createGroup": "Crear grupo",
     "legsWithoutRoute_one": "{{count}} tramo sin ruta",
-    "legsWithoutRoute_other": "{{count}} tramos sin ruta"
+    "legsWithoutRoute_other": "{{count}} tramos sin ruta",
+    "dayTripKm": "+{{km}} en excursiones"
   },
   "language": "Idioma",
   "common": {
@@ -70,6 +71,19 @@
     "retry": "reintentar",
     "driving": "{{time}} al volante",
     "routingUnconfigured": "El cálculo de rutas aún no está configurado (falta ORS_API_KEY). Las líneas entre paradas siguen rectas.",
-    "routingError": "No se pudieron calcular las rutas: {{message}}. Cambia una parada para reintentar."
+    "routingError": "No se pudieron calcular las rutas: {{message}}. Cambia una parada para reintentar.",
+    "dayTripN": "Excursión {{n}}",
+    "dayTripsCount_one": "{{count}} excursión",
+    "dayTripsCount_other": "{{count}} excursiones",
+    "dropNewDayTrip": "Suelta aquí: nueva excursión desde {{label}}",
+    "dropIntoDayTrip": "Suelta aquí: añadir a esta excursión",
+    "backToBase": "↩ vuelta a {{label}}:",
+    "moveToMain": "Pasar a la ruta principal",
+    "dayTripFrom": "Excursión desde",
+    "chooseBase": "Elige una parada base…",
+    "baseCannotNest": "Esta parada es base de excursiones, así que se queda en la ruta principal. Saca primero sus excursiones.",
+    "deleteBaseWarning": "También se borran sus excursiones.",
+    "expand": "Mostrar excursiones",
+    "collapse": "Ocultar excursiones"
   }
 }

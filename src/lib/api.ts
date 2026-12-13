@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from './supabase'
-import type { Group, Leg, NewStop, Stop, Trip, TripWithStops } from './types'
+import type { DayTrip, Group, Leg, NewStop, Stop, Trip, TripWithStops } from './types'
 
-const STOP_COLUMNS = 'id, trip_id, position, name, place_label, lng, lat, kind, nights, notes'
+const STOP_COLUMNS = 'id, trip_id, position, name, place_label, lng, lat, kind, nights, notes, day_trip_id'
+const DAY_TRIP_COLUMNS = 'id, trip_id, base_stop_id, position, title, day, notes'
 export const LEG_COLUMNS = 'id, trip_id, from_stop_id, to_stop_id, route_mode, path, distance_m, duration_s, provider, computed_at, error'
 
 function check<T>({ data, error }: { data: T | null; error: { message: string } | null }): T {
@@ -16,6 +17,7 @@ export const keys = {
   trip: (id: string) => ['trip', id] as const,
   stops: (tripId: string) => ['stops', tripId] as const,
   legs: (tripId: string) => ['legs', tripId] as const,
+  dayTrips: (tripId: string) => ['dayTrips', tripId] as const,
 }
 
 export function useGroups() {
@@ -32,7 +34,7 @@ export function useTrips() {
       check<TripWithStops[]>(
         await supabase
           .from('trips')
-          .select('*, stops(id, position, lng, lat, nights), legs(id, from_stop_id, to_stop_id, path, distance_m, duration_s)')
+          .select('*, stops(id, position, lng, lat, nights, day_trip_id), day_trips(id, base_stop_id, position), legs(id, from_stop_id, to_stop_id, path, distance_m, duration_s)')
           .order('start_date', { ascending: false, nullsFirst: true })
           .order('created_at', { ascending: false }),
       ).map((t) => ({ ...t, stops: [...t.stops].sort((a, b) => a.position - b.position) })),
@@ -90,7 +92,7 @@ export function useAddStop(tripId: string) {
   return useMutation({
     mutationFn: async (stop: NewStop) => {
       const current = qc.getQueryData<Stop[]>(keys.stops(tripId)) ?? []
-      const position = current.reduce((max, s) => Math.max(max, s.position), 0) + 1
+      const position = current.filter((s) => !s.day_trip_id).reduce((max, s) => Math.max(max, s.position), 0) + 1
       return check<Stop>(
         await supabase.from('stops').insert({ ...stop, trip_id: tripId, position }).select(STOP_COLUMNS).single(),
       )
@@ -121,6 +123,7 @@ export function useDeleteStop(tripId: string) {
       check(await supabase.from('stops').delete().eq('id', id))
     },
     onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: keys.dayTrips(tripId) })
       void qc.invalidateQueries({ queryKey: keys.stops(tripId) })
       void qc.invalidateQueries({ queryKey: keys.trips })
     },
@@ -130,26 +133,23 @@ export function useDeleteStop(tripId: string) {
 export function useReorderStops(tripId: string) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async (ids: string[]) => {
-      check(await supabase.rpc('reorder_stops', { p_trip_id: tripId, p_stop_ids: ids }))
+    mutationFn: async ({ ids, dayTripId }: { ids: string[]; dayTripId: string | null }) => {
+      check(await supabase.rpc('reorder_stops', { p_trip_id: tripId, p_stop_ids: ids, p_day_trip_id: dayTripId }))
     },
-    // Optimistic: reorder the cached list immediately, roll back on error.
-    onMutate: async (ids) => {
+    // Optimistic: renumber the moved list in the cache, roll back on error.
+    onMutate: async ({ ids }) => {
       await qc.cancelQueries({ queryKey: keys.stops(tripId) })
       const previous = qc.getQueryData<Stop[]>(keys.stops(tripId))
       if (previous) {
-        const byId = new Map(previous.map((s) => [s.id, s]))
-        qc.setQueryData(keys.stops(tripId), ids.map((id, i) => ({ ...byId.get(id)!, position: i + 1 })))
+        const order = new Map(ids.map((id, i) => [id, i + 1]))
+        qc.setQueryData(keys.stops(tripId), previous.map((s) => (order.has(s.id) ? { ...s, position: order.get(s.id)! } : s)))
       }
       return { previous }
     },
-    onError: (_err, _ids, ctx) => {
+    onError: (_err, _vars, ctx) => {
       if (ctx?.previous) qc.setQueryData(keys.stops(tripId), ctx.previous)
     },
-    onSettled: () => {
-      void qc.invalidateQueries({ queryKey: keys.stops(tripId) })
-      void qc.invalidateQueries({ queryKey: keys.trips })
-    },
+    onSettled: () => invalidateItinerary(qc, tripId),
   })
 }
 
@@ -171,5 +171,50 @@ export function useLegs(tripId: string) {
   return useQuery({
     queryKey: keys.legs(tripId),
     queryFn: async () => check<Leg[]>(await supabase.from('legs').select(LEG_COLUMNS).eq('trip_id', tripId)),
+  })
+}
+
+function invalidateItinerary(qc: ReturnType<typeof useQueryClient>, tripId: string) {
+  void qc.invalidateQueries({ queryKey: keys.stops(tripId) })
+  void qc.invalidateQueries({ queryKey: keys.dayTrips(tripId) })
+  void qc.invalidateQueries({ queryKey: keys.trips })
+}
+
+export function useDayTrips(tripId: string) {
+  return useQuery({
+    queryKey: keys.dayTrips(tripId),
+    queryFn: async () =>
+      check<DayTrip[]>(await supabase.from('day_trips').select(DAY_TRIP_COLUMNS).eq('trip_id', tripId).order('position')),
+  })
+}
+
+/** Move a stop into a list: the main route (dayTripId null) or a day trip, at a 0-based index. */
+export function useMoveStop(tripId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ stopId, dayTripId, index }: { stopId: string; dayTripId: string | null; index: number }) => {
+      check(await supabase.rpc('move_stop', { p_stop_id: stopId, p_day_trip_id: dayTripId, p_index: index }))
+    },
+    onSettled: () => invalidateItinerary(qc, tripId),
+  })
+}
+
+/** Start a new day trip from a main-route base stop, containing one stop. */
+export function useCreateDayTrip(tripId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ baseStopId, stopId }: { baseStopId: string; stopId: string }) =>
+      check<string>(await supabase.rpc('create_day_trip', { p_base_stop_id: baseStopId, p_stop_id: stopId })),
+    onSettled: () => invalidateItinerary(qc, tripId),
+  })
+}
+
+export function useUpdateDayTrip(tripId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, ...patch }: Partial<Pick<DayTrip, 'title' | 'day' | 'notes'>> & { id: string }) => {
+      check(await supabase.from('day_trips').update(patch).eq('id', id))
+    },
+    onSettled: () => void qc.invalidateQueries({ queryKey: keys.dayTrips(tripId) }),
   })
 }

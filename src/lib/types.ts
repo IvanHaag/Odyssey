@@ -24,10 +24,23 @@ export type Stop = {
   kind: StopKind
   nights: number
   notes: string | null
+  /** Null on the main route; set when the stop is part of a day trip from a base stop. */
+  day_trip_id: string | null
+}
+
+export type DayTrip = {
+  id: string
+  trip_id: string
+  base_stop_id: string
+  position: number
+  title: string | null
+  day: string | null
+  notes: string | null
 }
 
 export type TripWithStops = Trip & {
-  stops: Pick<Stop, 'id' | 'position' | 'lng' | 'lat' | 'nights'>[]
+  stops: Pick<Stop, 'id' | 'position' | 'lng' | 'lat' | 'nights' | 'day_trip_id'>[]
+  day_trips: Pick<DayTrip, 'id' | 'base_stop_id' | 'position'>[]
   legs: Pick<Leg, 'id' | 'from_stop_id' | 'to_stop_id' | 'path' | 'distance_m' | 'duration_s'>[]
 }
 

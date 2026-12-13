@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import Map from 'react-map-gl/maplibre'
+import Map, { NavigationControl, ScaleControl } from 'react-map-gl/maplibre'
 import { LanguageToggle } from '../components/LanguageToggle'
 import { supabase } from '../lib/supabase'
 
@@ -24,7 +24,10 @@ export function TripsPage() {
           <p className="text-sm text-slate-500">{t('trips.empty')}</p>
         </aside>
         <div className="flex-1">
-          <Map initialViewState={{ longitude: -3.7, latitude: 40.4, zoom: 4 }} mapStyle={MAP_STYLE} />
+          <Map initialViewState={{ longitude: -3.7, latitude: 40.4, zoom: 5.5 }} mapStyle={MAP_STYLE}>
+            <NavigationControl position="top-right" />
+            <ScaleControl position="bottom-left" />
+          </Map>
         </div>
       </div>
     </div>

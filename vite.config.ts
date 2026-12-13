@@ -8,6 +8,7 @@ import { defineConfig, loadEnv, type Plugin } from 'vite'
 const functions: Record<string, string> = {
   '/api/geocode': '/netlify/functions/geocode.mts',
   '/api/route': '/netlify/functions/route.mts',
+  '/api/pois': '/netlify/functions/pois.mts',
 }
 
 function netlifyFunctionsDev(env: Record<string, string>): Plugin {

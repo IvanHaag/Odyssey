@@ -1,9 +1,13 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useState, type ReactNode } from 'react'
+import type { Map as MlMap } from 'maplibre-gl'
+import { useCallback, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { AppHeader } from '../components/AppHeader'
-import { PlaceSearch } from '../components/PlaceSearch'
+import { Marker, Popup } from 'react-map-gl/maplibre'
+import { LegDraftLayer, LegRoutePanel } from '../components/LegRouteEditor'
+import { addDraftPoint, legPatch, type LegDraft, type LegEdit } from '../lib/legEdit'
+import { MapSearch, type SearchHit } from '../components/MapSearch'
 import { StopList } from '../components/StopList'
 import { TripMap } from '../components/TripMap'
 import {
@@ -15,11 +19,13 @@ import {
   useDeleteTrip,
   useLegs,
   useReorderStops,
+  useSetLegRoute,
   useStops,
   useTrip,
   useUpdateStop,
   useUpdateTrip,
 } from '../lib/api'
+import { bestInsertIndex, haversineKm } from '../lib/geo'
 import { reverseGeocode } from '../lib/geocode'
 import { buildItinerary } from '../lib/itinerary'
 import { recomputeLeg, useLegSync } from '../lib/legSync'
@@ -70,14 +76,72 @@ function Editor({ trip }: { trip: Trip }) {
   const deleteStop = useDeleteStop(trip.id)
   const reorder = useReorderStops(trip.id)
   const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [fitKey, setFitKey] = useState('initial')
+  const [fitKey] = useState('initial')
+  const setLegRoute = useSetLegRoute(trip.id)
+  const [map, setMap] = useState<MlMap | null>(null)
+  const [hits, setHits] = useState<SearchHit[]>([])
+  const [picked, setPicked] = useState<SearchHit | null>(null)
+  // Bumped to reset the search bar (after adding a place found by name).
+  const [searchKey, setSearchKey] = useState(0)
+  const [legEdit, setLegEdit] = useState<{ legId: string; draft: LegDraft | null } | null>(null)
+  const onHits = useCallback((h: SearchHit[]) => {
+    setHits(h)
+    setPicked(null)
+  }, [])
 
   const list = stops.data ?? []
   const dayTripList = dayTrips.data ?? []
   const itinerary = buildItinerary(list, dayTripList)
   const nights = list.reduce((sum, s) => sum + s.nights, 0)
   const distanceText = distanceSummary(t, i18n.resolvedLanguage, list, dayTripList, legs.data ?? [])
-  const error = addStop.error ?? updateStop.error ?? deleteStop.error ?? reorder.error ?? moveStop.error ?? createDayTrip.error ?? legs.error ?? dayTrips.error
+  const legList = legs.data ?? []
+  const legById = new Map(legList.map((l) => [l.id, l]))
+  const stopById = new Map(list.map((s) => [s.id, s]))
+  // Routed paths in itinerary order, for "search along the route".
+  const routePaths = itinerary.pairs.flatMap((p) => {
+    const leg = legList.find((l) => l.from_stop_id === p.from.id && l.to_stop_id === p.to.id)
+    return leg?.path ? [leg.path.coordinates] : []
+  })
+
+  const editLeg = legEdit ? legById.get(legEdit.legId) : undefined
+  const editFrom = editLeg && stopById.get(editLeg.from_stop_id)
+  const editTo = editLeg && stopById.get(editLeg.to_stop_id)
+  const edit: LegEdit | null =
+    legEdit && editLeg && editFrom && editTo
+      ? {
+          leg: editLeg,
+          from: { ...editFrom, label: itinerary.labels.get(editFrom.id) ?? '' },
+          to: { ...editTo, label: itinerary.labels.get(editTo.id) ?? '' },
+          draft: legEdit.draft,
+        }
+      : null
+
+  // Nearest main-route stop, offered as the base for a day trip to a search result.
+  const nearestBase = picked
+    ? itinerary.main.reduce<{ stop: (typeof itinerary.main)[number]; km: number } | null>((best, s) => {
+        const km = haversineKm(s, picked)
+        return !best || km < best.km ? { stop: s, km } : best
+      }, null)
+    : null
+
+  async function addHit(hit: SearchHit, how: 'route' | 'dayTrip') {
+    const stop = await addStop.mutateAsync({ name: hit.name || hit.label, place_label: hit.label || null, lng: hit.lng, lat: hit.lat })
+    if (how === 'dayTrip' && nearestBase) {
+      await createDayTrip.mutateAsync({ baseStopId: nearestBase.stop.id, stopId: stop.id })
+    } else {
+      const index = bestInsertIndex(itinerary.main, hit)
+      if (index < itinerary.main.length) await moveStop.mutateAsync({ stopId: stop.id, dayTripId: null, index })
+    }
+    setPicked(null)
+    setSelectedId(stop.id)
+    // A place searched by name is done once added; category results stay, to add more (fuel, food…).
+    if (!hit.kind) {
+      setHits([])
+      setSearchKey((k) => k + 1)
+    }
+  }
+
+  const error = setLegRoute.error ?? addStop.error ?? updateStop.error ?? deleteStop.error ?? reorder.error ?? moveStop.error ?? createDayTrip.error ?? legs.error ?? dayTrips.error
 
   async function addFromMap(lng: number, lat: number) {
     let name = `${lat.toFixed(4)}, ${lng.toFixed(4)}`
@@ -112,14 +176,7 @@ function Editor({ trip }: { trip: Trip }) {
 
           <section className="space-y-2">
             <h2 className="font-medium">{t('editor.stops')}</h2>
-            <PlaceSearch
-              onPick={async (p) => {
-                const stop = await addStop.mutateAsync({ name: p.name, place_label: p.label, lng: p.lng, lat: p.lat })
-                setSelectedId(stop.id)
-                setFitKey(stop.id)
-              }}
-            />
-            <p className="text-xs text-slate-500">{t('editor.clickMapHint')}</p>
+            <p className="text-xs text-slate-500">{t('editor.addStopHint')}</p>
             {error && <p className="text-sm text-red-600">{error.message}</p>}
             {routing.pending > 0 && <p className="text-xs text-sky-700">{t('editor.routingCount', { count: routing.pending })}</p>}
             {routing.unconfigured && <p className="text-xs text-amber-700">{t('editor.routingUnconfigured')}</p>}
@@ -130,6 +187,8 @@ function Editor({ trip }: { trip: Trip }) {
               legs={legs.data}
               routing={routing.pending > 0}
               onRetryLeg={(id) => void recomputeLeg(qc, trip.id, id)}
+              onEditLeg={(leg) => setLegEdit({ legId: leg.id, draft: null })}
+              editingLegId={legEdit?.legId ?? null}
               selectedId={selectedId}
               onSelect={setSelectedId}
               onReorder={(ids, dayTripId) => reorder.mutate({ ids, dayTripId })}
@@ -145,7 +204,7 @@ function Editor({ trip }: { trip: Trip }) {
 
           <DeleteTrip tripId={trip.id} onDeleted={() => navigate('/')} />
         </aside>
-        <div className="flex-1">
+        <div className="relative flex-1">
           <TripMap
             numbered
             trips={[
@@ -158,9 +217,100 @@ function Editor({ trip }: { trip: Trip }) {
             ]}
             selectedStopId={selectedId}
             onStopClick={setSelectedId}
-            onMapClick={(lng, lat) => void addFromMap(lng, lat)}
+            onMapClick={(lng, lat) => {
+              if (edit?.draft) {
+                const draft = addDraftPoint(edit, [lng, lat])
+                if (draft) setLegEdit({ legId: edit.leg.id, draft })
+              } else void addFromMap(lng, lat)
+            }}
             fitKey={fitKey}
-          />
+            onMapReady={setMap}
+          >
+            {edit && <LegDraftLayer edit={edit} onChange={(draft) => setLegEdit({ legId: edit.leg.id, draft })} />}
+            {!edit?.draft &&
+              hits.map((h, i) => (
+                <Marker
+                  key={h.id}
+                  longitude={h.lng}
+                  latitude={h.lat}
+                  anchor="bottom"
+                  onClick={(e) => {
+                    e.originalEvent.stopPropagation()
+                    setPicked(h)
+                  }}
+                >
+                  <div
+                    title={h.name}
+                    className={`flex h-6 min-w-6 cursor-pointer items-center justify-center rounded-full rounded-bl-none border-2 border-white px-1 text-[10px] font-bold text-white shadow ${
+                      picked?.id === h.id ? 'bg-red-600 ring-2 ring-red-300' : 'bg-orange-500'
+                    }`}
+                  >
+                    {i + 1}
+                  </div>
+                </Marker>
+              ))}
+            {picked && !edit?.draft && (
+              <Popup longitude={picked.lng} latitude={picked.lat} anchor="top" offset={8} closeOnClick={false} onClose={() => setPicked(null)} maxWidth="18rem">
+                <div className="space-y-2 pr-3 text-sm">
+                  <div>
+                    <p className="font-medium">{picked.name || t(`poi.kind.${picked.kind}`, { defaultValue: picked.kind ?? '' })}</p>
+                    <p className="text-xs text-slate-500">
+                      {[picked.kind ? t(`poi.kind.${picked.kind}`, { defaultValue: picked.kind }) : null, picked.label !== picked.name ? picked.label : null]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </p>
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <button
+                      type="button"
+                      disabled={addStop.isPending}
+                      onClick={() => void addHit(picked, 'route')}
+                      className="rounded bg-sky-700 px-3 py-1.5 text-white disabled:opacity-50"
+                    >
+                      {t('search.addStop')}
+                    </button>
+                    {nearestBase && (
+                      <button
+                        type="button"
+                        disabled={addStop.isPending}
+                        onClick={() => void addHit(picked, 'dayTrip')}
+                        className="rounded px-3 py-1.5 text-teal-800 ring-1 ring-teal-600 hover:bg-teal-50 disabled:opacity-50"
+                      >
+                        {t('search.addDayTrip', { label: itinerary.labels.get(nearestBase.stop.id), name: nearestBase.stop.name })}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </Popup>
+            )}
+          </TripMap>
+          <div className="pointer-events-none absolute left-3 top-3 z-10 flex max-h-[calc(100%-1.5rem)] flex-col gap-2">
+            {/* Hidden, not unmounted, while drawing a route: the search keeps its state. */}
+            <div className={edit?.draft ? 'hidden' : 'contents'}>
+              <MapSearch
+                key={searchKey}
+                map={map}
+                routes={routePaths}
+                hits={hits}
+                onHits={onHits}
+                onPick={(h) => {
+                  setPicked(h)
+                  map?.easeTo({ center: [h.lng, h.lat], zoom: Math.max(map.getZoom(), 12) })
+                }}
+              />
+            </div>
+          </div>
+          {edit && (
+            <div className="pointer-events-none absolute bottom-8 left-1/2 z-10 -translate-x-1/2">
+              <LegRoutePanel
+                edit={edit}
+                saving={setLegRoute.isPending}
+                onChange={(draft) => setLegEdit({ legId: edit.leg.id, draft })}
+                onSave={(mode) => setLegRoute.mutate(legPatch(edit, mode), { onSuccess: () => setLegEdit(null) })}
+                onClose={() => setLegEdit(null)}
+              />
+            </div>
+          )}
         </div>
       </div>
     </div>

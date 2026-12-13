@@ -1,5 +1,5 @@
 // Geocoding proxy (OpenRouteService / HeiGIT Pelias): keeps the API key server-side and only serves signed-in users.
-//   GET /api/geocode?q=Lisbon&lang=es            -> search (autocomplete)
+//   GET /api/geocode?q=Lisbon&lang=es[&near=lng,lat] -> search (autocomplete), ranked near a point when given
 //   GET /api/geocode?lng=-9.14&lat=38.72&lang=es -> reverse geocode
 // Response: { results: [{ name, label, lng, lat }] }
 import { HEIGIT, isSignedIn, json } from '../lib/http.mts'
@@ -11,7 +11,7 @@ const PELIAS = `${HEIGIT}/pelias/v1`
 
 type PeliasFeature = {
   geometry: { coordinates: [number, number] }
-  properties: { name?: string; label?: string }
+  properties: { name?: string; label?: string; layer?: string }
 }
 
 export default async (req: Request) => {
@@ -32,6 +32,11 @@ export default async (req: Request) => {
   if (q) {
     if (q.length < 2 || q.length > 200) return json({ results: [] })
     upstream.searchParams.set('text', q)
+    const near = params.get('near')?.split(',').map(Number)
+    if (near?.length === 2 && near.every(Number.isFinite) && Math.abs(near[0]) <= 180 && Math.abs(near[1]) <= 90) {
+      upstream.searchParams.set('focus.point.lon', String(near[0]))
+      upstream.searchParams.set('focus.point.lat', String(near[1]))
+    }
   } else if (Number.isFinite(lng) && Number.isFinite(lat) && Math.abs(lng) <= 180 && Math.abs(lat) <= 90) {
     upstream.searchParams.set('point.lon', String(lng))
     upstream.searchParams.set('point.lat', String(lat))

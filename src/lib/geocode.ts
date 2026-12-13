@@ -13,7 +13,8 @@ async function call(params: Record<string, string>): Promise<GeocodeResult[]> {
   return ((await res.json()) as { results: GeocodeResult[] }).results
 }
 
-export const searchPlaces = (q: string, lang: string) => call({ q, lang })
+export const searchPlaces = (q: string, lang: string, near?: [number, number]) =>
+  call({ q, lang, ...(near ? { near: near.map((n) => n.toFixed(4)).join(',') } : {}) })
 
 export async function reverseGeocode(lng: number, lat: number, lang: string): Promise<GeocodeResult | null> {
   return (await call({ lng: String(lng), lat: String(lat), lang }))[0] ?? null

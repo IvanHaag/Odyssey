@@ -46,8 +46,6 @@
     "endDate": "End date",
     "description": "Description (optional)",
     "stops": "Stops",
-    "searchPlaceholder": "Search a place to add it…",
-    "clickMapHint": "Or click on the map to add a stop there. Drag ⠿ to reorder.",
     "geocodeUnconfigured": "Place search is not set up yet (missing OpenRouteService key). You can still add stops by clicking on the map.",
     "geocodeError": "Place search failed. Try again.",
     "noStops": "No stops yet.",
@@ -86,6 +84,98 @@
     "expand": "Show day trips",
     "collapse": "Hide day trips",
     "approxRoute": "approx. time",
-    "approxRouteHint": "No car route in the map data (often a park gate or toll), so the line follows the road using walking data and the time is an estimate."
+    "approxRouteHint": "No car route in the map data (often a park gate or toll), so the line follows the road using walking data and the time is an estimate.",
+    "addStopHint": "Search above the map, or click the map, to add a stop. Drag ⠿ to reorder."
+  },
+  "search": {
+    "placeholder": "Search places, businesses…",
+    "clear": "Clear search",
+    "addStop": "Add stop",
+    "addDayTrip": "Day trip from {{label}} ({{name}})",
+    "cat": {
+      "fuel": "Fuel",
+      "food": "Food",
+      "lodging": "Lodging",
+      "camping": "Camping",
+      "sights": "Sights",
+      "groceries": "Groceries"
+    },
+    "status": {
+      "loading": "Searching…",
+      "none": "Nothing found here.",
+      "error": "Search failed. Try again in a moment.",
+      "unconfigured": "Search needs the OpenRouteService key (see docs/SETUP.md).",
+      "zoomIn": "Zoom in to search this category: along up to 400 km of route in view, or anywhere at street level.",
+      "busy": "The map-data server is busy. Zoom in to street level (searched instantly from the map) or try again in a minute."
+    },
+    "scope": {
+      "route_one": "{{count}} along the route in view",
+      "route_other": "{{count}} along the route in view",
+      "area_one": "{{count}} in this area",
+      "area_other": "{{count}} in this area"
+    },
+    "results_one": "{{count}} result",
+    "results_other": "{{count}} results",
+    "hideList": "Hide list",
+    "showList_one": "Show {{count}} result",
+    "showList_other": "Show {{count}} results"
+  },
+  "poi": {
+    "kind": {
+      "fuel": "Gas station",
+      "restaurant": "Restaurant",
+      "cafe": "Café",
+      "fast_food": "Fast food",
+      "hotel": "Hotel",
+      "motel": "Motel",
+      "hostel": "Hostel",
+      "guest_house": "Guest house",
+      "apartment": "Apartment",
+      "chalet": "Cabin",
+      "camp_site": "Campsite",
+      "caravan_site": "RV park",
+      "attraction": "Attraction",
+      "museum": "Museum",
+      "viewpoint": "Viewpoint",
+      "monument": "Monument",
+      "memorial": "Memorial",
+      "castle": "Castle",
+      "ruins": "Ruins",
+      "supermarket": "Supermarket",
+      "convenience": "Convenience store"
+    }
+  },
+  "leg": {
+    "options": "Route options",
+    "title": "Route {{from}} → {{to}}",
+    "close": "Close",
+    "undo": "Undo",
+    "clear": "Clear",
+    "save": "Save",
+    "points_one": "{{count}} point",
+    "points_other": "{{count}} points",
+    "mode": {
+      "fastest": "Fastest",
+      "no_highways": "No highways",
+      "custom": "Via points",
+      "drawn": "Draw it",
+      "imported": "Imported"
+    },
+    "badge": {
+      "no_highways": "no highways",
+      "custom_one": "via {{count}} point",
+      "custom_other": "via {{count}} points",
+      "drawn": "drawn",
+      "imported": "imported"
+    },
+    "about": {
+      "fastest": "The quickest road route.",
+      "no_highways": "Avoids highways and motorways where possible.",
+      "custom": "Routed through the via points you picked. Choose \"Via points\" to change them.",
+      "drawn": "A line you drew yourself; the time is estimated at 60 km/h. Choose \"Draw it\" to change it.",
+      "imported": "Imported from a recorded track."
+    },
+    "viaHint": "Click the map where the route should pass; it will be routed through those points. Drag a point to move it, click it to remove it.",
+    "drawHint": "Click the map to draw the road point by point, from {{from}} toward {{to}}. Use it where there is no route in the map data (ferries, tracks). Drag a point to move it, click it to remove it."
   }
 }

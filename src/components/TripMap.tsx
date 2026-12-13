@@ -1,5 +1,5 @@
-import type { ExpressionSpecification, MapLayerMouseEvent } from 'maplibre-gl'
-import { useEffect, useMemo, useRef } from 'react'
+import type { ExpressionSpecification, MapLayerMouseEvent, Map as MlMap } from 'maplibre-gl'
+import { useEffect, useMemo, useRef, type ReactNode } from 'react'
 import Map, { Layer, Marker, NavigationControl, ScaleControl, Source, type MapRef } from 'react-map-gl/maplibre'
 import { bounds, DEFAULT_VIEW, MAP_STYLE } from '../lib/geo'
 
@@ -27,11 +27,15 @@ type Props = {
   numbered?: boolean
   /** Changes to this value re-fit the map to all stops. */
   fitKey?: string
+  /** Called once the map has loaded (for overlays that need the map, e.g. search in view). */
+  onMapReady?: (map: MlMap) => void
+  /** Extra layers and markers drawn on top (search results, route editing). */
+  children?: ReactNode
 }
 
 const DEFAULT_COLOR = '#0369a1'
 
-export function TripMap({ trips, selectedStopId, onStopClick, onMapClick, numbered, fitKey }: Props) {
+export function TripMap({ trips, selectedStopId, onStopClick, onMapClick, numbered, fitKey, onMapReady, children }: Props) {
   const mapRef = useRef<MapRef>(null)
   const allStops = useMemo(() => trips.flatMap((t) => t.stops), [trips])
 
@@ -86,6 +90,9 @@ export function TripMap({ trips, selectedStopId, onStopClick, onMapClick, number
       cursor={onMapClick ? 'crosshair' : undefined}
       onClick={onMapClick ? (e: MapLayerMouseEvent) => onMapClick(e.lngLat.lng, e.lngLat.lat) : undefined}
       onLoad={() => {
+        if (mapRef.current) onMapReady?.(mapRef.current.getMap())
+        // Handy for checking map data from the browser console while developing.
+        if (import.meta.env.DEV && mapRef.current) (window as unknown as { __odysseyMap?: MlMap }).__odysseyMap = mapRef.current.getMap()
         const b = bounds(allStops)
         if (b && allStops.length > 1) mapRef.current?.fitBounds(b, { padding: 60, maxZoom: 12, duration: 0 })
         else if (b) mapRef.current?.jumpTo({ center: [allStops[0].lng, allStops[0].lat], zoom: 8 })
@@ -177,6 +184,7 @@ export function TripMap({ trips, selectedStopId, onStopClick, onMapClick, number
           )
         }),
       )}
+      {children}
     </Map>
   )
 }

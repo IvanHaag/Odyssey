@@ -8,6 +8,9 @@ import type { DayTrip, Leg, Stop } from './types'
 
 /** Modes the app computes itself. Other modes (custom, drawn, imported: M4/M7) are never replaced automatically. */
 const AUTO_MODES = new Set<Leg['route_mode']>(['fastest', 'no_highways'])
+/** Modes routed by the server: a leg in one of these with no result yet (computed_at null) is waiting for a route. */
+const ROUTED_MODES = new Set<Leg['route_mode']>(['fastest', 'no_highways', 'custom'])
+const needsRoute = (l: Leg) => ROUTED_MODES.has(l.route_mode) && l.computed_at == null
 
 
 export type LegSyncStatus = {
@@ -40,15 +43,21 @@ export function useLegSync(
   useEffect(() => {
     if (!stops || !dayTrips || !legs || running.current) return
     const { pairs: wanted } = buildItinerary(stops, dayTrips)
-    const signature = wanted.map((p) => `${p.from.id}@${p.from.lng},${p.from.lat}>${p.to.id}@${p.to.lng},${p.to.lat}`).join('|')
+    const signature =
+      wanted.map((p) => `${p.from.id}@${p.from.lng},${p.from.lat}>${p.to.id}@${p.to.lng},${p.to.lat}`).join('|') +
+      '#' + legs.filter(needsRoute).map((l) => `${l.id}:${l.route_mode}:${JSON.stringify(l.via)}`).join('|')
     if (blockedFor.current === signature) return
     blockedFor.current = null
 
     const wantedKeys = new Set(wanted.map((p) => pairKey(p.from.id, p.to.id)))
-    const existing = new Set(legs.map((l) => pairKey(l.from_stop_id, l.to_stop_id)))
+    const existing = new Map(legs.map((l) => [pairKey(l.from_stop_id, l.to_stop_id), l]))
 
     const stale = legs.filter((l) => AUTO_MODES.has(l.route_mode) && !wantedKeys.has(pairKey(l.from_stop_id, l.to_stop_id)))
-    const missing = wanted.filter((p) => !existing.has(pairKey(p.from.id, p.to.id)))
+    // Pairs without a leg, and legs whose route mode was changed (waiting for a route).
+    const missing = wanted.flatMap((p) => {
+      const leg = existing.get(pairKey(p.from.id, p.to.id))
+      return !leg || needsRoute(leg) ? [{ ...p, leg }] : []
+    })
     if (stale.length === 0 && missing.length === 0) return
 
     running.current = true
@@ -61,15 +70,21 @@ export function useLegSync(
           if (error) throw new Error(error.message)
         }
         let left = missing.length
-        for (const { from, to } of missing) {
+        for (const { from, to, leg } of missing) {
+          const mode = leg?.route_mode ?? 'fastest'
           let row: Partial<Leg> & { trip_id: string; from_stop_id: string; to_stop_id: string }
           try {
-            const route = await fetchRoute([from.lng, from.lat], [to.lng, to.lat])
+            const route = await fetchRoute(
+              [from.lng, from.lat],
+              [to.lng, to.lat],
+              mode === 'no_highways' ? 'no_highways' : 'fastest',
+              mode === 'custom' ? (leg?.via ?? []) : [],
+            )
             row = {
               trip_id: tripId,
               from_stop_id: from.id,
               to_stop_id: to.id,
-              route_mode: 'fastest',
+              route_mode: mode,
               path: route.path,
               distance_m: route.distance_m,
               duration_s: route.duration_s,
@@ -84,17 +99,19 @@ export function useLegSync(
               trip_id: tripId,
               from_stop_id: from.id,
               to_stop_id: to.id,
-              route_mode: 'fastest',
+              route_mode: mode,
               path: null,
               provider: 'ors',
               computed_at: new Date().toISOString(),
               error: err.message,
             }
           }
-          const { error } = await supabase
-            .from('legs')
-            .upsert(row, { onConflict: 'from_stop_id,to_stop_id', ignoreDuplicates: true })
-            .select(LEG_COLUMNS)
+          const { error } = leg
+            ? await supabase.from('legs').update(row).eq('id', leg.id)
+            : await supabase
+                .from('legs')
+                .upsert(row, { onConflict: 'from_stop_id,to_stop_id', ignoreDuplicates: true })
+                .select(LEG_COLUMNS)
           if (error) throw new Error(error.message)
           setStatus((s) => ({ ...s, pending: --left }))
         }

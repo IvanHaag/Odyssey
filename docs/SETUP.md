@@ -65,6 +65,8 @@ OpenRouteService is run by HeiGIT. Since November 2026 its API is at `api.heigit
 
 The key is only read by the `/api/geocode` function (`netlify/functions/geocode.mts`), which also runs under `npm run dev`; the browser never sees it. Without a key, stops can still be added by clicking on the map.
 
+Category search on the map (fuel, food, lodging…) needs no key. At street level (zoom 14+) it reads the places already in the map tiles. Further out it asks the public OpenStreetMap Overpass servers through `/api/pois`, along the route in view, up to 400 km. Those servers are free but sometimes busy; the app then says so and suggests zooming in.
+
 ## 3. Netlify
 
 1. **Add new site → Import an existing project → GitHub →** `IvanHaag/Odyssey`.

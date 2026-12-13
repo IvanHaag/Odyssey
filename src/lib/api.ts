@@ -4,7 +4,7 @@ import type { DayTrip, Group, Leg, NewStop, Stop, Trip, TripWithStops } from './
 
 const STOP_COLUMNS = 'id, trip_id, position, name, place_label, lng, lat, kind, nights, notes, day_trip_id'
 const DAY_TRIP_COLUMNS = 'id, trip_id, base_stop_id, position, title, day, notes'
-export const LEG_COLUMNS = 'id, trip_id, from_stop_id, to_stop_id, route_mode, path, distance_m, duration_s, provider, computed_at, error'
+export const LEG_COLUMNS = 'id, trip_id, from_stop_id, to_stop_id, route_mode, path, distance_m, duration_s, provider, computed_at, error, via'
 
 function check<T>({ data, error }: { data: T | null; error: { message: string } | null }): T {
   if (error) throw new Error(error.message)
@@ -164,6 +164,24 @@ export function useCreateGroup() {
       check(await supabase.from('groups').insert({ name, created_by: data.user.id }))
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: keys.groups }),
+  })
+}
+
+/** Change how one leg is routed. Auto modes are cleared so the leg sync recomputes them; a drawn leg stores its line. */
+export function useSetLegRoute(tripId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, ...patch }: Pick<Leg, 'id' | 'route_mode'> & Partial<Pick<Leg, 'via' | 'path' | 'distance_m' | 'duration_s'>>) => {
+      const row =
+        patch.route_mode === 'drawn'
+          ? { ...patch, via: null, provider: 'drawn', computed_at: new Date().toISOString(), error: null }
+          : { route_mode: patch.route_mode, via: patch.via ?? null, path: null, distance_m: null, duration_s: null, provider: null, computed_at: null, error: null }
+      check(await supabase.from('legs').update(row).eq('id', id))
+    },
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: keys.legs(tripId) })
+      void qc.invalidateQueries({ queryKey: keys.trips })
+    },
   })
 }
 

@@ -9,12 +9,13 @@ export async function fetchRoute(
   from: [number, number],
   to: [number, number],
   mode: Extract<RouteMode, 'fastest' | 'no_highways'> = 'fastest',
+  via: [number, number][] = [],
 ): Promise<RouteResult> {
   const { data } = await supabase.auth.getSession()
   const res = await fetch('/api/route', {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: `Bearer ${data.session?.access_token ?? ''}` },
-    body: JSON.stringify({ from, to, mode }),
+    body: JSON.stringify({ from, to, mode, via }),
   })
   const body = await res.json().catch(() => ({}))
   if (res.status === 503) throw new RoutingNotConfigured('routing_not_configured')

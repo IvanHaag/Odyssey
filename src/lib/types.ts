@@ -61,4 +61,6 @@ export type Leg = {
   provider: string | null
   computed_at: string | null
   error: string | null
+  /** Via points of a 'custom' leg, [lng, lat]. */
+  via: [number, number][] | null
 }

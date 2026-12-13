@@ -46,8 +46,6 @@
     "endDate": "Fecha de fin",
     "description": "Descripción (opcional)",
     "stops": "Paradas",
-    "searchPlaceholder": "Busca un lugar para añadirlo…",
-    "clickMapHint": "O haz clic en el mapa para añadir una parada ahí. Arrastra ⠿ para reordenar.",
     "geocodeUnconfigured": "La búsqueda de lugares aún no está configurada (falta la clave de OpenRouteService). Puedes añadir paradas haciendo clic en el mapa.",
     "geocodeError": "La búsqueda falló. Inténtalo de nuevo.",
     "noStops": "Todavía no hay paradas.",
@@ -86,6 +84,98 @@
     "expand": "Mostrar excursiones",
     "collapse": "Ocultar excursiones",
     "approxRoute": "tiempo aprox.",
-    "approxRouteHint": "Los datos del mapa no tienen ruta para autos (suele ser una entrada a un parque o un peaje); el trazado sigue el camino y el tiempo es estimado."
+    "approxRouteHint": "Los datos del mapa no tienen ruta para autos (suele ser una entrada a un parque o un peaje); el trazado sigue el camino y el tiempo es estimado.",
+    "addStopHint": "Buscá arriba del mapa, o hacé clic en el mapa, para agregar una parada. Arrastrá ⠿ para reordenar."
+  },
+  "search": {
+    "placeholder": "Buscar lugares, comercios…",
+    "clear": "Borrar búsqueda",
+    "addStop": "Agregar parada",
+    "addDayTrip": "Excursión desde {{label}} ({{name}})",
+    "cat": {
+      "fuel": "Combustible",
+      "food": "Comida",
+      "lodging": "Alojamiento",
+      "camping": "Camping",
+      "sights": "Para ver",
+      "groceries": "Compras"
+    },
+    "status": {
+      "loading": "Buscando…",
+      "none": "No se encontró nada acá.",
+      "error": "Falló la búsqueda. Probá de nuevo en un momento.",
+      "unconfigured": "La búsqueda necesita la clave de OpenRouteService (ver docs/SETUP.md).",
+      "zoomIn": "Acercá el mapa para buscar esta categoría: hasta 400 km de ruta visible, o cualquier lugar a nivel calle.",
+      "busy": "El servidor de datos del mapa está ocupado. Acercá el mapa a nivel calle (se busca al instante) o probá en un minuto."
+    },
+    "scope": {
+      "route_one": "{{count}} sobre la ruta visible",
+      "route_other": "{{count}} sobre la ruta visible",
+      "area_one": "{{count}} en esta zona",
+      "area_other": "{{count}} en esta zona"
+    },
+    "results_one": "{{count}} resultado",
+    "results_other": "{{count}} resultados",
+    "hideList": "Ocultar lista",
+    "showList_one": "Mostrar {{count}} resultado",
+    "showList_other": "Mostrar {{count}} resultados"
+  },
+  "poi": {
+    "kind": {
+      "fuel": "Estación de servicio",
+      "restaurant": "Restaurante",
+      "cafe": "Café",
+      "fast_food": "Comida rápida",
+      "hotel": "Hotel",
+      "motel": "Motel",
+      "hostel": "Hostel",
+      "guest_house": "Hospedaje",
+      "apartment": "Departamento",
+      "chalet": "Cabaña",
+      "camp_site": "Camping",
+      "caravan_site": "Camping para casas rodantes",
+      "attraction": "Atracción",
+      "museum": "Museo",
+      "viewpoint": "Mirador",
+      "monument": "Monumento",
+      "memorial": "Memorial",
+      "castle": "Castillo",
+      "ruins": "Ruinas",
+      "supermarket": "Supermercado",
+      "convenience": "Almacén"
+    }
+  },
+  "leg": {
+    "options": "Opciones de ruta",
+    "title": "Ruta {{from}} → {{to}}",
+    "close": "Cerrar",
+    "undo": "Deshacer",
+    "clear": "Borrar",
+    "save": "Guardar",
+    "points_one": "{{count}} punto",
+    "points_other": "{{count}} puntos",
+    "mode": {
+      "fastest": "Más rápida",
+      "no_highways": "Sin autopistas",
+      "custom": "Por puntos",
+      "drawn": "Dibujarla",
+      "imported": "Importada"
+    },
+    "badge": {
+      "no_highways": "sin autopistas",
+      "custom_one": "por {{count}} punto",
+      "custom_other": "por {{count}} puntos",
+      "drawn": "dibujada",
+      "imported": "importada"
+    },
+    "about": {
+      "fastest": "La ruta más rápida.",
+      "no_highways": "Evita autopistas cuando se puede.",
+      "custom": "Pasa por los puntos que elegiste. Tocá \"Por puntos\" para cambiarlos.",
+      "drawn": "Una línea que dibujaste; el tiempo se estima a 60 km/h. Tocá \"Dibujarla\" para cambiarla.",
+      "imported": "Importada de un recorrido grabado."
+    },
+    "viaHint": "Hacé clic en el mapa por donde tiene que pasar la ruta; se va a calcular pasando por esos puntos. Arrastrá un punto para moverlo, hacé clic para quitarlo.",
+    "drawHint": "Hacé clic en el mapa para dibujar el camino punto por punto, desde {{from}} hacia {{to}}. Sirve donde el mapa no tiene ruta (balsas, huellas). Arrastrá un punto para moverlo, hacé clic para quitarlo."
   }
 }

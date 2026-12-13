@@ -35,6 +35,9 @@ type Props = {
   onUpdate: (patch: Partial<Stop> & { id: string }) => void
   onDelete: (id: string) => void
   onRetryLeg?: (legId: string) => void
+  /** Open the route options of a leg. */
+  onEditLeg?: (leg: Leg) => void
+  editingLegId?: string | null
 }
 
 const NEW_DAY_TRIP = 'new-day-trip:'
@@ -132,6 +135,8 @@ export function StopList(props: Props) {
         straightKm={haversineKm(from, to)}
         routing={routing}
         onRetry={props.onRetryLeg}
+        onEdit={props.onEditLeg}
+        editing={Boolean(props.editingLegId) && legByPair.get(pairKey(fromId, toId))?.id === props.editingLegId}
       />
     )
   }
@@ -261,16 +266,25 @@ function LegInfo({
   straightKm,
   routing,
   onRetry,
+  onEdit,
+  editing,
 }: {
   prefix: string
   leg: Leg | undefined
   straightKm: number
   routing: boolean
   onRetry?: (legId: string) => void
+  onEdit?: (leg: Leg) => void
+  editing?: boolean
 }) {
   const { t, i18n } = useTranslation()
+  const badge =
+    leg && leg.route_mode !== 'fastest'
+      ? t(`leg.badge.${leg.route_mode}`, { count: leg.via?.length ?? 0 })
+      : null
   return (
-    <div className="px-3 text-[11px] text-slate-500">
+    <div className={`group/leg flex items-baseline gap-2 rounded px-3 text-[11px] text-slate-500 ${editing ? 'bg-amber-100' : ''}`}>
+      <span className="min-w-0">
       {leg?.distance_m != null ? (
         <>
           {prefix} {formatKm(leg.distance_m, i18n.resolvedLanguage)} · {leg.provider === 'ors-approx' ? '≈' : ''}{formatDuration(leg.duration_s ?? 0)}
@@ -297,6 +311,17 @@ function LegInfo({
         <span className="text-slate-400">
           {prefix} {t('editor.straightKm', { km: Math.round(straightKm) })}
         </span>
+      )}
+      </span>
+      {badge && <span className="rounded bg-slate-200 px-1 text-[10px] text-slate-700">{badge}</span>}
+      {leg && onEdit && (
+        <button
+          type="button"
+          onClick={() => onEdit(leg)}
+          className={`ml-auto shrink-0 text-sky-700 hover:underline ${editing ? '' : 'opacity-0 focus:opacity-100 group-hover/leg:opacity-100'}`}
+        >
+          {t('leg.options')}
+        </button>
       )}
     </div>
   )

@@ -223,5 +223,16 @@
     "empty": "Agregá paradas para ver el viaje día por día.",
     "legsMissing_one": "{{count}} tramo sin ruta",
     "legsMissing_other": "{{count}} tramos sin ruta"
+  },
+  "replay": {
+    "start": "Repetir",
+    "play": "Reproducir",
+    "pause": "Pausa",
+    "close": "Cerrar repetición",
+    "position": "Posición de la repetición",
+    "speed": "Segundos por día",
+    "perDay": "{{s}} s/día",
+    "freeDay": "Día libre",
+    "ofTotal": "de {{km}} km"
   }
 }

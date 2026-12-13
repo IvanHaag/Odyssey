@@ -1,0 +1,191 @@
+import type { DayPlan } from './days'
+import { haversineKm, simplifyLine } from './geo'
+import { pairKey } from './itinerary'
+
+/** Seconds a day takes in the replay at normal speed (days without driving go faster). */
+export const REPLAY_SECONDS_PER_DAY = 10
+/** A day with no driving (a free day at a base) lasts this share of a day with driving. */
+export const FREE_DAY_SHARE = 0.35
+/** Share of a day spent before the trace starts (camera moves to the day) and after it ends (a pause). */
+const LEAD = 0.08
+const HOLD = 0.12
+
+type LegLike = { from_stop_id: string; to_stop_id: string; distance_m: number | null; path: { coordinates: number[][] } | null }
+
+export type ReplaySegment = {
+  fromId: string
+  toId: string
+  kind: 'main' | 'day'
+  coords: number[][]
+  /** Cumulative geometric length along `coords`, in km (same length as coords). */
+  cum: number[]
+  /** Distance shown on the odometer for this segment (the leg's road distance when known), in km. */
+  km: number
+  /** Odometer value at the start of the segment, in km. */
+  kmBefore: number
+  /** Share of the day's drawing time where this segment starts and ends (0..1). */
+  t0: number
+  t1: number
+}
+
+export type ReplayDay = {
+  plan: DayPlan
+  segments: ReplaySegment[]
+  /** Index of this day's first segment in the trip-wide list. */
+  firstSegment: number
+  /** Relative length of the day (1 for a day with driving). */
+  weight: number
+}
+
+export type Replay = {
+  days: ReplayDay[]
+  segments: ReplaySegment[]
+  /** The first stop of the trip, shown from the start. */
+  startId: string | null
+  totalKm: number
+}
+
+/** Prepare the trip for replay: every leg of every day, in the order it was driven. */
+export function buildReplay(days: DayPlan[], legs: LegLike[]): Replay {
+  const byPair = new Map(legs.map((l) => [pairKey(l.from_stop_id, l.to_stop_id), l]))
+  const segments: ReplaySegment[] = []
+  let odometer = 0
+  const out = days.map((plan) => {
+    const firstSegment = segments.length
+    const own: ReplaySegment[] = []
+    for (const p of plan.pairs) {
+      const leg = byPair.get(pairKey(p.from.id, p.to.id))
+      // Fewer points keep each frame cheap; ~50 m tolerance is invisible at trip zoom levels.
+      const raw = leg?.path?.coordinates ?? [[p.from.lng, p.from.lat], [p.to.lng, p.to.lat]]
+      const coords = simplifyLine(raw, 0.0005)
+      const cum = [0]
+      for (let i = 1; i < coords.length; i++)
+        cum.push(cum[i - 1] + haversineKm({ lng: coords[i - 1][0], lat: coords[i - 1][1] }, { lng: coords[i][0], lat: coords[i][1] }))
+      const km = leg?.distance_m != null ? leg.distance_m / 1000 : cum[cum.length - 1]
+      own.push({ fromId: p.from.id, toId: p.to.id, kind: p.kind, coords, cum, km, kmBefore: odometer, t0: 0, t1: 0 })
+      odometer += km
+    }
+    // Time within the day is shared by distance, so the "car" keeps one speed all day.
+    const dayKm = own.reduce((s, x) => s + x.km, 0)
+    let acc = 0
+    for (const s of own) {
+      s.t0 = dayKm > 0 ? acc / dayKm : 0
+      acc += s.km
+      s.t1 = dayKm > 0 ? acc / dayKm : 1
+    }
+    segments.push(...own)
+    return { plan, segments: own, firstSegment, weight: own.length ? 1 : FREE_DAY_SHARE }
+  })
+  return { days: out, segments, startId: days[0]?.from?.id ?? days[0]?.to.id ?? null, totalKm: odometer }
+}
+
+export type ReplayFrame = {
+  dayIndex: number
+  /** Progress through the current day, 0..1. */
+  dayProgress: number
+  /** Segments drawn in full (trip-wide count, from the first). */
+  doneCount: number
+  /** The segment being drawn, cut at the current position. */
+  head: { coords: number[][]; kind: 'main' | 'day' } | null
+  /** Where the trace is now. */
+  point: [number, number] | null
+  odometerKm: number
+  /** Stops reached so far. */
+  reached: Set<string>
+  /** Stops reached during the current day (shown with their name). */
+  reachedToday: Set<string>
+  ended: boolean
+}
+
+const smooth = (x: number) => x * x * (3 - 2 * x)
+
+/** Cut a line at `km` along it; returns the part before and the point there. */
+function cutAt(seg: ReplaySegment, km: number): { coords: number[][]; point: [number, number] } {
+  const { coords, cum } = seg
+  if (km <= 0) return { coords: [coords[0]], point: [coords[0][0], coords[0][1]] }
+  const total = cum[cum.length - 1]
+  if (km >= total) {
+    const last = coords[coords.length - 1]
+    return { coords, point: [last[0], last[1]] }
+  }
+  let lo = 0
+  let hi = cum.length - 1
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1
+    if (cum[mid] <= km) lo = mid
+    else hi = mid
+  }
+  const f = (km - cum[lo]) / (cum[hi] - cum[lo] || 1)
+  const a = coords[lo]
+  const b = coords[hi]
+  const point: [number, number] = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]
+  return { coords: [...coords.slice(0, lo + 1), point], point }
+}
+
+/**
+ * The replay at a position measured in days: 2.5 is halfway through the third day. The trace eases in and
+ * out within each day, after a short lead (for the camera) and before a short pause.
+ */
+export function replayFrame(replay: Replay, position: number): ReplayFrame {
+  const n = replay.days.length
+  const reached = new Set<string>()
+  const reachedToday = new Set<string>()
+  if (replay.startId) reached.add(replay.startId)
+  if (n === 0) return { dayIndex: 0, dayProgress: 0, doneCount: 0, head: null, point: null, odometerKm: 0, reached, reachedToday, ended: true }
+
+  const ended = position >= n
+  const dayIndex = Math.min(n - 1, Math.max(0, Math.floor(position)))
+  const dayProgress = ended ? 1 : position - dayIndex
+  const day = replay.days[dayIndex]
+
+  for (const d of replay.days.slice(0, dayIndex)) for (const s of d.segments) reached.add(s.fromId).add(s.toId)
+  // Days at a base: the base counts as reached (it was, the evening before).
+  if (day.plan.kind === 'stay') {
+    reached.add(day.plan.to.id)
+    reachedToday.add(day.plan.to.id)
+  }
+  if (day.plan.from) reached.add(day.plan.from.id)
+
+  const draw = smooth(Math.min(1, Math.max(0, (dayProgress - LEAD) / (1 - LEAD - HOLD))))
+  let doneCount = day.firstSegment
+  let head: ReplayFrame['head'] = null
+  let point: ReplayFrame['point'] = null
+  let odometerKm = day.segments[0]?.kmBefore ?? (dayIndex > 0 ? lastKm(replay, dayIndex) : 0)
+
+  for (const s of day.segments) {
+    if (draw >= s.t1) {
+      doneCount++
+      reached.add(s.fromId).add(s.toId)
+      reachedToday.add(s.toId)
+      odometerKm = s.kmBefore + s.km
+      const last = s.coords[s.coords.length - 1]
+      point = [last[0], last[1]]
+      continue
+    }
+    if (draw > s.t0) {
+      const f = (draw - s.t0) / (s.t1 - s.t0 || 1)
+      const cut = cutAt(s, f * s.cum[s.cum.length - 1])
+      head = { coords: cut.coords, kind: s.kind }
+      point = cut.point
+      odometerKm = s.kmBefore + f * s.km
+      reached.add(s.fromId)
+    } else if (!point) {
+      point = [s.coords[0][0], s.coords[0][1]]
+    }
+    break
+  }
+  if (day.plan.kind === 'travel' && day.segments.length === 0) reached.add(day.plan.to.id)
+  return { dayIndex, dayProgress, doneCount, head, point, odometerKm, reached, reachedToday, ended }
+}
+
+function lastKm(replay: Replay, dayIndex: number) {
+  for (let i = dayIndex - 1; i >= 0; i--) {
+    const segs = replay.days[i].segments
+    if (segs.length) return segs[segs.length - 1].kmBefore + segs[segs.length - 1].km
+  }
+  return 0
+}
+
+/** Seconds the given day lasts at `secondsPerDay`. */
+export const dayDuration = (replay: Replay, dayIndex: number, secondsPerDay: number) =>
+  (replay.days[dayIndex]?.weight ?? 1) * secondsPerDay

@@ -12,6 +12,8 @@ import { DayList } from '../components/DayList'
 import { buildDays } from '../lib/days'
 import { bounds } from '../lib/geo'
 import { StopList } from '../components/StopList'
+import { TripReplay, type ReplayStop } from '../components/TripReplay'
+import { buildReplay, type Replay } from '../lib/replay'
 import { TripMap } from '../components/TripMap'
 import {
   useAddStop,
@@ -91,6 +93,10 @@ function Editor({ trip }: { trip: Trip }) {
   // Bumped to reset the search bar (after adding a place found by name).
   const [searchKey, setSearchKey] = useState(0)
   const [legEdit, setLegEdit] = useState<{ legId: string; draft: LegDraft | null } | null>(null)
+  // Replay: frozen when it starts, so edits made meanwhile don't restart it.
+  const [replay, setReplay] = useState<{ replay: Replay; stops: ReplayStop[] } | null>(null)
+  const [replayDay, setReplayDay] = useState<number | null>(null)
+  const [replayHost, setReplayHost] = useState<HTMLDivElement | null>(null)
   const onHits = useCallback((h: SearchHit[]) => {
     setHits(h)
     setPicked(null)
@@ -132,6 +138,17 @@ function Editor({ trip }: { trip: Trip }) {
     const b = bounds(pts)
     if (b && pts.length > 1) map.fitBounds(b, { padding: 80, maxZoom: 12, duration: 600 })
     else if (b) map.easeTo({ center: [plan.to.lng, plan.to.lat], zoom: Math.max(map.getZoom(), 10) })
+  }
+
+  function startReplay() {
+    setLegEdit(null)
+    setPicked(null)
+    setSelectedDay(null)
+    setTab('days')
+    setReplay({
+      replay: buildReplay(days, legList),
+      stops: list.map((s) => ({ id: s.id, lng: s.lng, lat: s.lat, name: s.name, label: itinerary.labels.get(s.id) ?? '', nights: s.nights, dayTrip: Boolean(s.day_trip_id) })),
+    })
   }
 
   const editLeg = legEdit ? legById.get(legEdit.legId) : undefined
@@ -200,11 +217,21 @@ function Editor({ trip }: { trip: Trip }) {
       <div className="flex min-h-0 flex-1">
         <aside className="flex w-[26rem] flex-col gap-4 overflow-y-auto border-r bg-slate-50 p-4">
           <TripDetails trip={trip} />
+          <div className="flex items-start justify-between gap-2">
           <p className="text-xs text-slate-600">
             {[t('trips.stopsCount', { count: list.length }), t('trips.nightsCount', { count: nights }), distanceText]
               .filter(Boolean)
               .join(' · ')}
           </p>
+            <button
+              type="button"
+              disabled={days.length === 0 || Boolean(replay)}
+              onClick={startReplay}
+              className="shrink-0 rounded bg-sky-700 px-2.5 py-1 text-xs font-medium text-white hover:bg-sky-800 disabled:opacity-40"
+            >
+              ▶ {t('replay.start')}
+            </button>
+          </div>
 
           <section className="space-y-2">
             <div className="flex items-center gap-1 border-b">
@@ -229,8 +256,8 @@ function Editor({ trip }: { trip: Trip }) {
                 days={days}
                 legs={legList}
                 labels={itinerary.labels}
-                selectedDay={selectedDay}
-                onSelectDay={selectDay}
+                selectedDay={replay ? replayDay : selectedDay}
+                onSelectDay={replay ? () => {} : selectDay}
                 onNights={(id, nights) => updateStop.mutate({ id, nights })}
                 onDayTripDay={(id, stayDay) => updateDayTrip.mutate({ id, stay_day: stayDay })}
               />
@@ -263,7 +290,7 @@ function Editor({ trip }: { trip: Trip }) {
         <div className="relative flex-1">
           <TripMap
             numbered
-            trips={[
+            trips={replay ? [] : [
               {
                 id: trip.id,
                 stops: list.map((s) => ({ ...s, label: itinerary.labels.get(s.id) ?? '', title: s.name, dayTrip: Boolean(s.day_trip_id) })),
@@ -273,27 +300,39 @@ function Editor({ trip }: { trip: Trip }) {
             ]}
             selectedStopId={selectedId}
             onStopClick={setSelectedId}
-            onMapClick={(lng, lat) => {
+            onMapClick={replay ? undefined : (lng, lat) => {
               if (edit?.draft) {
                 const draft = addDraftPoint(edit, [lng, lat])
                 if (draft) setLegEdit({ legId: edit.leg.id, draft })
               } else void addFromMap(lng, lat)
             }}
             onPlaceClick={
-              edit?.draft
+              replay || edit?.draft
                 ? undefined
                 : (place) => setPicked({ id: `base-${place.lng},${place.lat}`, name: place.name, label: '', kind: place.kind || undefined, lng: place.lng, lat: place.lat })
             }
             fitKey={fitKey}
             onMapReady={setMap}
           >
-            {dayPlan && dayPaths.length > 0 && (
+            {replay && (
+              <TripReplay
+                replay={replay.replay}
+                stops={replay.stops}
+                controlsHost={replayHost}
+                onDay={setReplayDay}
+                onClose={() => {
+                  setReplay(null)
+                  setReplayDay(null)
+                }}
+              />
+            )}
+            {!replay && dayPlan && dayPaths.length > 0 && (
               <Source id="day-highlight" type="geojson" data={{ type: 'Feature', properties: {}, geometry: { type: 'MultiLineString', coordinates: dayPaths } }}>
                 <Layer id="day-highlight" type="line" layout={{ 'line-join': 'round', 'line-cap': 'round' }} paint={{ 'line-color': '#f59e0b', 'line-width': 9, 'line-opacity': 0.45 }} />
               </Source>
             )}
-            {edit && <LegDraftLayer edit={edit} onChange={(draft) => setLegEdit({ legId: edit.leg.id, draft })} />}
-            {!edit?.draft &&
+            {!replay && edit && <LegDraftLayer edit={edit} onChange={(draft) => setLegEdit({ legId: edit.leg.id, draft })} />}
+            {!replay && !edit?.draft &&
               hits.map((h, i) => (
                 <Marker
                   key={h.id}
@@ -315,7 +354,7 @@ function Editor({ trip }: { trip: Trip }) {
                   </div>
                 </Marker>
               ))}
-            {picked && !edit?.draft && (
+            {!replay && picked && !edit?.draft && (
               <Popup longitude={picked.lng} latitude={picked.lat} anchor="top" offset={8} closeOnClick={false} onClose={() => setPicked(null)} maxWidth="18rem">
                 <div className="space-y-2 pr-3 text-sm">
                   <div>
@@ -352,7 +391,7 @@ function Editor({ trip }: { trip: Trip }) {
           </TripMap>
           <div className="pointer-events-none absolute left-3 top-3 z-10 flex max-h-[calc(100%-1.5rem)] flex-col gap-2">
             {/* Hidden, not unmounted, while drawing a route: the search keeps its state. */}
-            <div className={edit?.draft ? 'hidden' : 'contents'}>
+            <div className={edit?.draft || replay ? 'hidden' : 'contents'}>
               <MapSearch
                 key={searchKey}
                 map={map}
@@ -366,7 +405,8 @@ function Editor({ trip }: { trip: Trip }) {
               />
             </div>
           </div>
-          {edit && (
+          <div ref={setReplayHost} className="pointer-events-none absolute inset-x-0 bottom-8 z-10 flex justify-center" />
+          {!replay && edit && (
             <div className="pointer-events-none absolute bottom-8 left-1/2 z-10 -translate-x-1/2">
               <LegRoutePanel
                 edit={edit}

@@ -2,3 +2,11 @@
 @import "maplibre-gl/dist/maplibre-gl.css";
 
 html, body, #root { height: 100%; }
+
+/* Replay: a stop appears with a small bounce when the trace reaches it. */
+@keyframes replay-pop {
+  0% { transform: scale(0); opacity: 0; }
+  70% { transform: scale(1.25); opacity: 1; }
+  100% { transform: scale(1); }
+}
+.replay-pop { animation: replay-pop 450ms ease-out both; }

@@ -223,5 +223,16 @@
     "empty": "Add stops to see the trip day by day.",
     "legsMissing_one": "{{count}} leg without route",
     "legsMissing_other": "{{count}} legs without route"
+  },
+  "replay": {
+    "start": "Replay",
+    "play": "Play",
+    "pause": "Pause",
+    "close": "Close replay",
+    "position": "Replay position",
+    "speed": "Seconds per day",
+    "perDay": "{{s}} s/day",
+    "freeDay": "Free day",
+    "ofTotal": "of {{km}} km"
   }
 }

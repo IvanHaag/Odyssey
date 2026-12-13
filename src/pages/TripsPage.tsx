@@ -1,35 +1,106 @@
+import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import Map, { NavigationControl, ScaleControl } from 'react-map-gl/maplibre'
-import { LanguageToggle } from '../components/LanguageToggle'
-import { supabase } from '../lib/supabase'
+import { Link, useNavigate } from 'react-router-dom'
+import { AppHeader } from '../components/AppHeader'
+import { TripMap, type MapTrip } from '../components/TripMap'
+import { useCreateTrip, useGroups, useTrips } from '../lib/api'
+import { straightLineKm } from '../lib/geo'
+import type { TripWithStops } from '../lib/types'
 
-export const MAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty'
+const COLORS = ['#0369a1', '#b45309', '#15803d', '#7e22ce', '#be123c', '#0f766e', '#4338ca', '#a16207']
 
 export function TripsPage() {
   const { t } = useTranslation()
+  const navigate = useNavigate()
+  const groups = useGroups()
+  const trips = useTrips()
+  const createTrip = useCreateTrip()
+  const [title, setTitle] = useState('')
+
+  const group = groups.data?.[0]
+  const mapTrips: MapTrip[] = (trips.data ?? []).map((trip, i) => ({
+    id: trip.id,
+    color: COLORS[i % COLORS.length],
+    stops: trip.stops.map((s) => ({ ...s, label: trip.title })),
+  }))
+
+  async function onCreate(e: FormEvent) {
+    e.preventDefault()
+    if (!group || !title.trim()) return
+    const trip = await createTrip.mutateAsync({ group_id: group.id, title: title.trim() })
+    navigate(`/trips/${trip.id}`)
+  }
+
   return (
     <div className="flex h-full flex-col">
-      <header className="flex items-center justify-between border-b bg-white px-4 py-2">
-        <h1 className="text-lg font-semibold">{t('app.name')}</h1>
-        <div className="flex items-center gap-3">
-          <LanguageToggle />
-          <button className="text-sm text-slate-600 hover:underline" onClick={() => void supabase.auth.signOut()}>
-            {t('nav.signOut')}
-          </button>
-        </div>
-      </header>
+      <AppHeader />
       <div className="flex min-h-0 flex-1">
-        <aside className="w-80 overflow-y-auto border-r bg-white p-4">
-          <h2 className="mb-2 font-medium">{t('trips.title')}</h2>
-          <p className="text-sm text-slate-500">{t('trips.empty')}</p>
+        <aside className="flex w-96 flex-col gap-4 overflow-y-auto border-r bg-slate-50 p-4">
+          <h2 className="font-medium">{t('trips.title')}</h2>
+
+          {groups.isSuccess && !group ? (
+            <p className="rounded bg-amber-50 p-3 text-sm text-amber-800">{t('trips.noGroup')}</p>
+          ) : (
+            <form onSubmit={onCreate} className="flex gap-2">
+              <input
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder={t('trips.newPlaceholder')}
+                maxLength={120}
+                className="min-w-0 flex-1 rounded border border-slate-300 px-3 py-2 text-sm"
+              />
+              <button
+                disabled={!title.trim() || !group || createTrip.isPending}
+                className="rounded bg-sky-700 px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
+              >
+                {t('trips.new')}
+              </button>
+            </form>
+          )}
+          {createTrip.error && <p className="text-sm text-red-600">{createTrip.error.message}</p>}
+          {trips.error && <p className="text-sm text-red-600">{trips.error.message}</p>}
+          {trips.isLoading && <p className="text-sm text-slate-500">{t('common.loading')}</p>}
+          {trips.isSuccess && trips.data.length === 0 && <p className="text-sm text-slate-500">{t('trips.empty')}</p>}
+
+          <ul className="space-y-2">
+            {trips.data?.map((trip, i) => (
+              <TripCard key={trip.id} trip={trip} color={COLORS[i % COLORS.length]} />
+            ))}
+          </ul>
         </aside>
         <div className="flex-1">
-          <Map initialViewState={{ longitude: -3.7, latitude: 40.4, zoom: 5.5 }} mapStyle={MAP_STYLE}>
-            <NavigationControl position="top-right" />
-            <ScaleControl position="bottom-left" />
-          </Map>
+          <TripMap trips={mapTrips} fitKey={trips.data ? String(trips.data.length) : undefined} />
         </div>
       </div>
     </div>
+  )
+}
+
+function TripCard({ trip, color }: { trip: TripWithStops; color: string }) {
+  const { t, i18n } = useTranslation()
+  const nights = trip.stops.reduce((sum, s) => sum + s.nights, 0)
+  const km = Math.round(straightLineKm(trip.stops))
+  const fmt = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString(i18n.resolvedLanguage, { dateStyle: 'medium' })
+  const dates = trip.start_date ? `${fmt(trip.start_date)}${trip.end_date ? ` – ${fmt(trip.end_date)}` : ''}` : null
+
+  return (
+    <li>
+      <Link to={`/trips/${trip.id}`} className="block rounded-lg border bg-white p-3 shadow-sm hover:border-sky-400">
+        <div className="flex items-center gap-2">
+          <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: color }} />
+          <span className="truncate font-medium">{trip.title}</span>
+        </div>
+        {dates && <p className="mt-1 text-xs text-slate-500">{dates}</p>}
+        <p className="mt-1 text-xs text-slate-600">
+          {[
+            t('trips.stopsCount', { count: trip.stops.length }),
+            t('trips.nightsCount', { count: nights }),
+            trip.stops.length > 1 ? t('trips.approxKm', { km }) : null,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        </p>
+      </Link>
+    </li>
   )
 }

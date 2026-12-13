@@ -1,0 +1,152 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { supabase } from './supabase'
+import type { Group, NewStop, Stop, Trip, TripWithStops } from './types'
+
+const STOP_COLUMNS = 'id, trip_id, position, name, place_label, lng, lat, kind, nights, notes'
+
+function check<T>({ data, error }: { data: T | null; error: { message: string } | null }): T {
+  if (error) throw new Error(error.message)
+  return data as T
+}
+
+export const keys = {
+  groups: ['groups'] as const,
+  trips: ['trips'] as const,
+  trip: (id: string) => ['trip', id] as const,
+  stops: (tripId: string) => ['stops', tripId] as const,
+}
+
+export function useGroups() {
+  return useQuery({
+    queryKey: keys.groups,
+    queryFn: async () => check<Group[]>(await supabase.from('groups').select('id, name').order('created_at')),
+  })
+}
+
+export function useTrips() {
+  return useQuery({
+    queryKey: keys.trips,
+    queryFn: async () =>
+      check<TripWithStops[]>(
+        await supabase
+          .from('trips')
+          .select('*, stops(id, position, lng, lat, nights)')
+          .order('start_date', { ascending: false, nullsFirst: true })
+          .order('created_at', { ascending: false }),
+      ).map((t) => ({ ...t, stops: [...t.stops].sort((a, b) => a.position - b.position) })),
+  })
+}
+
+export function useTrip(id: string) {
+  return useQuery({
+    queryKey: keys.trip(id),
+    queryFn: async () => check<Trip>(await supabase.from('trips').select('*').eq('id', id).single()),
+  })
+}
+
+export function useStops(tripId: string) {
+  return useQuery({
+    queryKey: keys.stops(tripId),
+    queryFn: async () =>
+      check<Stop[]>(await supabase.from('stops').select(STOP_COLUMNS).eq('trip_id', tripId).order('position')),
+  })
+}
+
+export function useCreateTrip() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (input: { group_id: string; title: string }) =>
+      check<Trip>(await supabase.from('trips').insert(input).select('*').single()),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.trips }),
+  })
+}
+
+export function useUpdateTrip(id: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (patch: Partial<Pick<Trip, 'title' | 'description' | 'start_date' | 'end_date'>>) =>
+      check<Trip>(await supabase.from('trips').update(patch).eq('id', id).select('*').single()),
+    onSuccess: (trip) => {
+      qc.setQueryData(keys.trip(id), trip)
+      void qc.invalidateQueries({ queryKey: keys.trips })
+    },
+  })
+}
+
+export function useDeleteTrip() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (id: string) => {
+      check(await supabase.from('trips').delete().eq('id', id))
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.trips }),
+  })
+}
+
+export function useAddStop(tripId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (stop: NewStop) => {
+      const current = qc.getQueryData<Stop[]>(keys.stops(tripId)) ?? []
+      const position = current.reduce((max, s) => Math.max(max, s.position), 0) + 1
+      return check<Stop>(
+        await supabase.from('stops').insert({ ...stop, trip_id: tripId, position }).select(STOP_COLUMNS).single(),
+      )
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: keys.stops(tripId) })
+      void qc.invalidateQueries({ queryKey: keys.trips })
+    },
+  })
+}
+
+export function useUpdateStop(tripId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, ...patch }: Partial<Stop> & { id: string }) =>
+      check<Stop>(await supabase.from('stops').update(patch).eq('id', id).select(STOP_COLUMNS).single()),
+    onSuccess: (stop) => {
+      qc.setQueryData<Stop[]>(keys.stops(tripId), (old) => old?.map((s) => (s.id === stop.id ? stop : s)))
+      void qc.invalidateQueries({ queryKey: keys.trips })
+    },
+  })
+}
+
+export function useDeleteStop(tripId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (id: string) => {
+      check(await supabase.from('stops').delete().eq('id', id))
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: keys.stops(tripId) })
+      void qc.invalidateQueries({ queryKey: keys.trips })
+    },
+  })
+}
+
+export function useReorderStops(tripId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (ids: string[]) => {
+      check(await supabase.rpc('reorder_stops', { p_trip_id: tripId, p_stop_ids: ids }))
+    },
+    // Optimistic: reorder the cached list immediately, roll back on error.
+    onMutate: async (ids) => {
+      await qc.cancelQueries({ queryKey: keys.stops(tripId) })
+      const previous = qc.getQueryData<Stop[]>(keys.stops(tripId))
+      if (previous) {
+        const byId = new Map(previous.map((s) => [s.id, s]))
+        qc.setQueryData(keys.stops(tripId), ids.map((id, i) => ({ ...byId.get(id)!, position: i + 1 })))
+      }
+      return { previous }
+    },
+    onError: (_err, _ids, ctx) => {
+      if (ctx?.previous) qc.setQueryData(keys.stops(tripId), ctx.previous)
+    },
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: keys.stops(tripId) })
+      void qc.invalidateQueries({ queryKey: keys.trips })
+    },
+  })
+}

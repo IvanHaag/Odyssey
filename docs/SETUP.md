@@ -55,14 +55,22 @@ The trigger makes you the group's owner. Then sign in at http://localhost:5173.
 ### Free-plan note
 A free project **pauses after about a week without activity**. Restore it from the dashboard; no data is lost.
 
-## 2. Netlify
+## 2. OpenRouteService (place search, later routing)
+
+1. Sign up at https://openrouteservice.org/dev/#/signup (free Standard plan).
+2. **Dashboard → Tokens:** create a token (any name, e.g. `odyssey`).
+3. Put it in `.env` as `ORS_API_KEY=...` (and later in Netlify). Restart `npm run dev`.
+
+The key is only read by the `/api/geocode` function (`netlify/functions/geocode.mts`), which also runs under `npm run dev`; the browser never sees it. Without a key, stops can still be added by clicking on the map.
+
+## 3. Netlify
 
 1. **Add new site → Import an existing project → GitHub →** `IvanHaag/Odyssey`.
 2. Netlify reads `netlify.toml` for the build settings (`npm run build`, `dist`, functions in `netlify/functions`).
 3. **Site configuration → Environment variables:** add `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, and later `ORS_API_KEY`.
 4. Deploy, then put the site URL into Supabase's Site URL and Redirect URLs (see above).
 
-## 3. Local development
+## 4. Local development
 
 ```sh
 npm install

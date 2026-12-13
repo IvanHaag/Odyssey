@@ -1,7 +1,62 @@
 {
-  "app": { "name": "Odyssey", "tagline": "Nuestros viajes en familia, en un solo mapa" },
-  "nav": { "trips": "Viajes", "signOut": "Cerrar sesión" },
-  "auth": { "title": "Iniciar sesión", "email": "Correo", "password": "Contraseña", "submit": "Entrar", "forgot": "¿Olvidaste tu contraseña?", "notConfigured": "Supabase todavía no está configurado. Copia .env.example a .env y completa la URL del proyecto y la anon key." },
-  "trips": { "title": "Viajes", "empty": "Todavía no hay viajes." },
-  "language": "Idioma"
+  "app": {
+    "name": "Odyssey",
+    "tagline": "Nuestros viajes en familia, en un solo mapa"
+  },
+  "nav": {
+    "trips": "Viajes",
+    "signOut": "Cerrar sesión"
+  },
+  "auth": {
+    "title": "Iniciar sesión",
+    "email": "Correo",
+    "password": "Contraseña",
+    "submit": "Entrar",
+    "forgot": "¿Olvidaste tu contraseña?",
+    "notConfigured": "Supabase todavía no está configurado. Copia .env.example a .env y completa la URL del proyecto y la anon key."
+  },
+  "trips": {
+    "title": "Viajes",
+    "empty": "Todavía no hay viajes.",
+    "new": "Nuevo viaje",
+    "newPlaceholder": "Nombre del viaje, p. ej. Verano 2024 Portugal",
+    "noGroup": "Todavía no estás en un grupo familiar, así que no puedes crear viajes. Pide al propietario que te añada.",
+    "stopsCount_one": "{{count}} parada",
+    "stopsCount_other": "{{count}} paradas",
+    "nightsCount_one": "{{count}} noche",
+    "nightsCount_other": "{{count}} noches",
+    "approxKm": "~{{km}} km en línea recta"
+  },
+  "language": "Idioma",
+  "common": {
+    "loading": "Cargando…",
+    "cancel": "Cancelar",
+    "confirmDelete": "Sí, borrar"
+  },
+  "editor": {
+    "notFound": "Este viaje no existe o no tienes acceso.",
+    "tripTitle": "Nombre del viaje",
+    "startDate": "Fecha de inicio",
+    "endDate": "Fecha de fin",
+    "description": "Descripción (opcional)",
+    "stops": "Paradas",
+    "searchPlaceholder": "Busca un lugar para añadirlo…",
+    "clickMapHint": "O haz clic en el mapa para añadir una parada ahí. Arrastra ⠿ para reordenar.",
+    "geocodeUnconfigured": "La búsqueda de lugares aún no está configurada (falta la clave de OpenRouteService). Puedes añadir paradas haciendo clic en el mapa.",
+    "geocodeError": "La búsqueda falló. Inténtalo de nuevo.",
+    "noStops": "Todavía no hay paradas.",
+    "start": "Salida",
+    "end": "Llegada",
+    "overnight": "Se pasa la noche",
+    "nights": "noches",
+    "nightsCount_one": "{{count}} noche",
+    "nightsCount_other": "{{count}} noches",
+    "notes": "Notas",
+    "stopName": "Nombre",
+    "removeStop": "Quitar parada",
+    "dragHandle": "Arrastra para reordenar",
+    "straightKm": "{{km}} km en línea recta",
+    "deleteTrip": "Borrar este viaje",
+    "deleteTripConfirm": "¿Borrar este viaje y todas sus paradas para toda la familia? No se puede deshacer."
+  }
 }

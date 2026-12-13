@@ -12,7 +12,7 @@ Go to **Project Settings → API** (or **Connect → App Frameworks**):
 
 | Value | Goes into |
 |---|---|
-| Project URL (`https://<ref>.supabase.co`) | `VITE_SUPABASE_URL` |
+| Project URL (`https://<ref>.supabase.co`, **without** `/rest/v1/`) | `VITE_SUPABASE_URL` |
 | `anon` / publishable key | `VITE_SUPABASE_ANON_KEY` |
 | `service_role` / secret key | `SUPABASE_SERVICE_ROLE_KEY` (**server only**: Netlify env, never in the browser or git) |
 
@@ -21,12 +21,12 @@ The `<ref>` in the URL is the **project ref**, which you need for the next step.
 Locally: copy `.env.example` to `.env` and fill in the values. `.env` is git-ignored.
 
 ### Push the database schema
-From the repo root:
+From the repo root (run `link` there: it saves the link in `./supabase/.temp`):
 
 ```sh
 npx supabase login                          # opens the browser once
 npx supabase link --project-ref <ref>       # asks for the database password
-npx supabase db push                        # applies supabase/migrations/*
+npx supabase db push --remote               # applies supabase/migrations/* (CLI v3 targets local without --remote)
 ```
 
 Check in **Table Editor** that `profiles`, `groups`, `trips`, `stops`, `legs`, `pois`, `photos` and `imports` exist and show **RLS enabled**.

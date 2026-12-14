@@ -92,6 +92,11 @@ function Editor({ trip }: { trip: Trip }) {
   const [picked, setPicked] = useState<SearchHit | null>(null)
   // Bumped to reset the search bar (after adding a place found by name).
   const [searchKey, setSearchKey] = useState(0)
+  // Phones show the plan or the map, one at a time (from md up, both side by side).
+  const [mobileView, setMobileView] = useState<'map' | 'plan'>('map')
+  // On touch screens a tap on the map asks before adding a stop (too easy to do by accident).
+  const [coarse] = useState(() => typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches)
+  const [tapPick, setTapPick] = useState<{ lng: number; lat: number } | null>(null)
   // A road clicked on the map: offers to edit it or to add a stop there.
   const [routePick, setRoutePick] = useState<RouteClick | null>(null)
   const [legEdit, setLegEdit] = useState<{ legId: string; draft: LegDraft | null } | null>(null)
@@ -127,8 +132,25 @@ function Editor({ trip }: { trip: Trip }) {
       })
     : []
 
+  /** Switch a phone to the map; `then` runs once the map has its size back. */
+  function showMap(then?: () => void) {
+    if (mobileView === 'map') {
+      then?.()
+      return
+    }
+    setMobileView('map')
+    setTimeout(() => {
+      map?.resize()
+      then?.()
+    }, 60)
+  }
+
   function selectDay(n: number | null) {
     setSelectedDay(n)
+    fitDay(n)
+  }
+
+  function fitDay(n: number | null) {
     const plan = n != null ? days.find((d) => d.number === n) : undefined
     if (!plan || !map) return
     const pts = plan.pairs.length
@@ -148,6 +170,7 @@ function Editor({ trip }: { trip: Trip }) {
     setRoutePick(null)
     setPicked(null)
     setLegEdit({ legId: leg.id, draft: null })
+    showMap()
   }
 
   /** Add a stop where a road was clicked, between the two stops that road joins. */
@@ -171,11 +194,14 @@ function Editor({ trip }: { trip: Trip }) {
     setPicked(null)
     setSelectedDay(null)
     setTab('days')
+    showMap()
     setReplay({
       replay: buildReplay(days, legList),
       stops: list.map((s) => ({ id: s.id, lng: s.lng, lat: s.lat, name: s.name, label: itinerary.labels.get(s.id) ?? '', nights: s.nights, dayTrip: Boolean(s.day_trip_id) })),
     })
   }
+
+  const selectedStop = selectedId ? stopById.get(selectedId) : undefined
 
   const editLeg = legEdit ? legById.get(legEdit.legId) : undefined
   const editFrom = editLeg && stopById.get(editLeg.from_stop_id)
@@ -241,8 +267,20 @@ function Editor({ trip }: { trip: Trip }) {
         <span className="text-slate-300">/</span>
         <Link to="/" className="text-sm text-slate-600 hover:underline">{t('nav.trips')}</Link>
       </AppHeader>
+      <div className="flex border-b bg-white md:hidden">
+        {(['map', 'plan'] as const).map((v) => (
+          <button
+            key={v}
+            type="button"
+            onClick={() => (v === 'map' ? showMap(() => fitDay(selectedDay)) : setMobileView('plan'))}
+            className={`flex-1 border-b-2 py-2 text-sm font-medium ${mobileView === v ? 'border-sky-700 text-sky-800' : 'border-transparent text-slate-500'}`}
+          >
+            {t(`editor.view.${v}`)}
+          </button>
+        ))}
+      </div>
       <div className="flex min-h-0 flex-1">
-        <aside className="flex w-[26rem] flex-col gap-4 overflow-y-auto border-r bg-slate-50 p-4">
+        <aside className={`${mobileView === 'plan' ? 'flex' : 'hidden'} w-full flex-col gap-4 overflow-y-auto bg-slate-50 p-4 md:flex md:w-[26rem] md:border-r`}>
           <TripDetails trip={trip} />
           <div className="flex items-start justify-between gap-2">
           <p className="text-xs text-slate-600">
@@ -316,7 +354,7 @@ function Editor({ trip }: { trip: Trip }) {
 
           <DeleteTrip tripId={trip.id} onDeleted={() => navigate('/')} />
         </aside>
-        <div className="relative flex-1">
+        <div className={`${mobileView === 'map' ? 'block' : 'hidden'} relative min-w-0 flex-1 md:block`}>
           <TripMap
             numbered
             trips={replay ? [] : [
@@ -331,10 +369,12 @@ function Editor({ trip }: { trip: Trip }) {
             onStopClick={setSelectedId}
             onMapClick={replay ? undefined : (lng, lat) => {
               setRoutePick(null)
+              setTapPick(null)
               if (edit?.draft) {
                 const draft = addDraftPoint(edit, [lng, lat])
                 if (draft) setLegEdit({ legId: edit.leg.id, draft })
-              } else if (!edit) void addFromMap(lng, lat)
+              } else if (!edit && coarse) setTapPick({ lng, lat })
+              else if (!edit) void addFromMap(lng, lat)
               // With the road editor open (no mode picked yet), a map click does nothing rather than add a stop.
             }}
             onRouteClick={replay || edit ? undefined : (r) => {
@@ -412,6 +452,35 @@ function Editor({ trip }: { trip: Trip }) {
                 </Popup>
               )
             })()}
+            {!replay && !edit && tapPick && (
+              <Popup longitude={tapPick.lng} latitude={tapPick.lat} anchor="top" offset={8} closeOnClick={false} onClose={() => setTapPick(null)}>
+                <button
+                  type="button"
+                  disabled={addStop.isPending}
+                  onClick={() => {
+                    const at = tapPick
+                    setTapPick(null)
+                    void addFromMap(at.lng, at.lat)
+                  }}
+                  className="mr-4 rounded bg-sky-700 px-3 py-1.5 text-sm text-white disabled:opacity-50"
+                >
+                  {t('leg.addStopHere')}
+                </button>
+              </Popup>
+            )}
+            {!replay && coarse && selectedStop && !edit && !picked && !routePick && !tapPick && (
+              <Popup longitude={selectedStop.lng} latitude={selectedStop.lat} anchor="top" offset={14} closeOnClick={false} onClose={() => setSelectedId(null)}>
+                <div className="space-y-1 pr-4 text-sm">
+                  <p className="font-medium">
+                    {itinerary.labels.get(selectedStop.id)} · {selectedStop.name}
+                  </p>
+                  {selectedStop.nights > 0 && <p className="text-xs text-slate-500">{t('trips.nightsCount', { count: selectedStop.nights })}</p>}
+                  <button type="button" onClick={() => setMobileView('plan')} className="text-sky-700 underline">
+                    {t('editor.showInPlan')}
+                  </button>
+                </div>
+              </Popup>
+            )}
             {!replay && picked && !edit?.draft && (
               <Popup longitude={picked.lng} latitude={picked.lat} anchor="top" offset={8} closeOnClick={false} onClose={() => setPicked(null)} maxWidth="18rem">
                 <div className="space-y-2 pr-3 text-sm">

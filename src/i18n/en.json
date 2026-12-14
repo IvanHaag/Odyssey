@@ -89,7 +89,12 @@
     "tab": {
       "days": "Days",
       "stops": "Stops"
-    }
+    },
+    "view": {
+      "map": "Map",
+      "plan": "Plan"
+    },
+    "showInPlan": "Show in the plan"
   },
   "search": {
     "placeholder": "Search places, businesses…",

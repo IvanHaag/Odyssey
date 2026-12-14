@@ -89,7 +89,12 @@
     "tab": {
       "days": "Días",
       "stops": "Paradas"
-    }
+    },
+    "view": {
+      "map": "Mapa",
+      "plan": "Plan"
+    },
+    "showInPlan": "Ver en el plan"
   },
   "search": {
     "placeholder": "Buscar lugares, comercios…",

@@ -104,6 +104,7 @@ export function TripMap({ trips, selectedStopId, onStopClick, onMapClick, onPlac
       ref={mapRef}
       initialViewState={DEFAULT_VIEW}
       mapStyle={MAP_STYLE}
+      attributionControl={{ compact: true }}
       cursor={overPlace ? 'pointer' : onMapClick ? 'crosshair' : undefined}
       interactiveLayerIds={[...(onRouteClick ? ROUTE_LAYERS : []), ...(onPlaceClick ? placeLayers : [])]}
       onMouseMove={onPlaceClick || onRouteClick ? (e: MapLayerMouseEvent) => setOverPlace(Boolean(e.features?.length)) : undefined}

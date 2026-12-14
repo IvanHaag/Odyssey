@@ -298,7 +298,7 @@ export function MapSearch({
   const showList = listOpen && hits.length > 0
 
   return (
-    <div className="pointer-events-auto w-80 space-y-2 text-sm">
+    <div className="pointer-events-auto w-[min(20rem,calc(100vw-4.5rem))] space-y-2 text-sm">
       <div className="flex items-center rounded-lg bg-white shadow-md ring-1 ring-slate-200">
         <span className="pl-3 text-slate-400">⌕</span>
         <input

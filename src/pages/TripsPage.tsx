@@ -40,8 +40,9 @@ export function TripsPage() {
   return (
     <div className="flex h-full flex-col">
       <AppHeader />
-      <div className="flex min-h-0 flex-1">
-        <aside className="flex w-96 flex-col gap-4 overflow-y-auto border-r bg-slate-50 p-4">
+      {/* Phones: the map on top, the list below; from md up, side by side. */}
+      <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+        <aside className="order-2 flex min-h-0 w-full flex-1 flex-col gap-4 overflow-y-auto border-t bg-slate-50 p-4 md:order-1 md:w-96 md:flex-none md:border-r md:border-t-0">
           <h2 className="font-medium">{t('trips.title')}</h2>
 
           {groups.isSuccess && !group ? (
@@ -74,7 +75,7 @@ export function TripsPage() {
             ))}
           </ul>
         </aside>
-        <div className="flex-1">
+        <div className="order-1 h-[38dvh] shrink-0 md:order-2 md:h-auto md:flex-1">
           <TripMap trips={mapTrips} fitKey={trips.data ? String(trips.data.length) : undefined} />
         </div>
       </div>

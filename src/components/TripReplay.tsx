@@ -102,8 +102,20 @@ export function TripReplay({ replay, stops, controlsHost, onDay, onClose }: Prop
 
   // Camera, per day: close in on the start, pull back to the whole day by the middle of the drive, and close
   // in again on the end, at the same zoom as the start. The whole trip is framed at the end of the replay.
+  // The map's size: the day's framing depends on it (on phones the map may still be hidden when the replay starts).
+  const [mapSize, setMapSize] = useState('')
+  useEffect(() => {
+    if (!map) return
+    const update = () => setMapSize(`${map.getContainer().clientWidth}x${map.getContainer().clientHeight}`)
+    update()
+    map.on('resize', update)
+    return () => {
+      map.off('resize', update)
+    }
+  }, [map])
+
   const overview = useMemo(() => {
-    if (!map || !day) return null
+    if (!map || !day || mapSize.startsWith('0x') || mapSize.endsWith('x0')) return null
     const pts = day.segments.flatMap((s) => s.coords)
     const b = bounds(pts.map(([lng, lat]) => ({ lng, lat })))
     if (!b || pts.length < 2) return null
@@ -112,7 +124,9 @@ export function TripReplay({ replay, stops, controlsHost, onDay, onClose }: Prop
     const padding = { top: h * MARGIN_Y, bottom: CARD + h * MARGIN_Y, left: w * MARGIN_X, right: w * MARGIN_X }
     const cam = map.cameraForBounds(b, { padding, maxZoom: CLOSE_ZOOM })
     return cam?.center && cam.zoom != null ? { center: LngLat.convert(cam.center), zoom: cam.zoom } : null
-  }, [map, day])
+    // mapSize: re-frame when the map is resized.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map, day, mapSize])
 
   // The camera eases towards where it should be instead of jumping there each frame: no shaking on winding
   // roads. While paused (scrubbing) it goes straight there.
@@ -210,7 +224,7 @@ export function TripReplay({ replay, stops, controlsHost, onDay, onClose }: Prop
   }
 
   const controls = plan && (
-    <div className="pointer-events-auto w-[min(36rem,calc(100vw-30rem))] min-w-80 rounded-lg bg-white/95 p-3 shadow-lg ring-1 ring-slate-200 backdrop-blur">
+    <div className="pointer-events-auto w-[calc(100vw-1.5rem)] md:w-[min(36rem,calc(100vw-30rem))] md:min-w-80 rounded-lg bg-white/95 p-3 shadow-lg ring-1 ring-slate-200 backdrop-blur">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-sm font-semibold text-slate-900">

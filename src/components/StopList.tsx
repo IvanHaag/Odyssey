@@ -318,7 +318,7 @@ function LegInfo({
         <button
           type="button"
           onClick={() => onEdit(leg)}
-          className={`ml-auto shrink-0 text-sky-700 hover:underline ${editing ? '' : 'opacity-0 focus:opacity-100 group-hover/leg:opacity-100'}`}
+          className={`ml-auto shrink-0 text-sky-700 hover:underline ${editing ? '' : 'focus:opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover/leg:opacity-100'}`}
         >
           {t('leg.options')}
         </button>

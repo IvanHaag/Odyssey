@@ -24,7 +24,7 @@ export function LegRoutePanel({
   const active = draft?.mode ?? leg.route_mode
 
   return (
-    <div className="pointer-events-auto w-[26rem] max-w-full space-y-2 rounded-lg bg-white p-3 text-sm shadow-lg ring-1 ring-slate-200">
+    <div className="pointer-events-auto w-[min(26rem,calc(100vw-1.5rem))] space-y-2 rounded-lg bg-white p-3 text-sm shadow-lg ring-1 ring-slate-200">
       <div className="flex items-center justify-between gap-2">
         <h3 className="font-medium">{t('leg.title', { from: edit.from.label, to: edit.to.label })}</h3>
         <button type="button" onClick={onClose} aria-label={t('leg.close')} className="text-lg leading-none text-slate-400 hover:text-slate-700">

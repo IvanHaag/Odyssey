@@ -326,5 +326,50 @@
     "alreadyMember": "Esa persona ya está en el grupo.",
     "badEmail": "Esa dirección de correo no parece válida.",
     "inviteFailed": "No se pudo enviar la invitación."
+  },
+  "import": {
+    "link": "Importar desde Google Timeline o GPX",
+    "title": "Importar un viaje",
+    "privacy": "El archivo se lee solo en este navegador. Se suben únicamente las paradas y rutas que guardes, nunca el historial.",
+    "pick": "Elegir archivos…",
+    "formats": "Timeline.json (Android o iPhone), archivos mensuales .json de Takeout o tracks .gpx",
+    "howTo": "¿Cómo consigo estos archivos?",
+    "howAndroid": "Android: Ajustes → Ubicación → Servicios de ubicación → Cronología → Exportar datos de Cronología. Se guarda Timeline.json.",
+    "howIos": "iPhone: Google Maps → tu perfil → Configuración → Contenido personal → Exportar datos de Cronología.",
+    "howTakeout": "Exportación vieja de Google Takeout: descomprimila y elegí los archivos por mes de Semantic Location History (por ej. 2025_OCTOBER.json). Podés elegir varios a la vez.",
+    "howGpx": "GPX: cualquier track con horarios de una app o equipo GPS. Las paradas se detectan donde el track se queda quieto un rato.",
+    "reading": "Leyendo el archivo…",
+    "error": {
+      "unknown_format": "No podemos leer este archivo. Usá Timeline.json, los .json de Semantic Location History de Takeout o .gpx.",
+      "raw_history": "Este es el historial crudo (Records.json). Elegí los archivos por mes de Semantic Location History o Timeline.json.",
+      "mixed_formats": "Elegí archivos GPX o de Cronología, no los dos a la vez.",
+      "gpx_no_times": "Este track GPX no tiene horarios, así que no se pueden detectar paradas ni noches.",
+      "empty": "No se encontraron lugares ni tracks en este archivo."
+    },
+    "summary": "{{files}}: {{places}} lugares del {{from}} al {{to}}.",
+    "tripsFound": "Viajes encontrados (tiempo fuera de casa)",
+    "minStay": "Parada más corta",
+    "minutes_one": "{{count}} min",
+    "minutes_other": "{{count}} min",
+    "listHint": "Destildá lo que no deba ser una parada. Las noches crean paradas con pernocte; las salidas que vuelven al mismo lugar se convierten en excursiones desde ahí.",
+    "include": "Incluir como parada",
+    "nothing": "No hay nada en estas fechas. Cambiá las fechas o la parada más corta.",
+    "addBack": "Hacé clic para volver a incluirla",
+    "roads": "Rutas entre paradas",
+    "recorded": "Como se grabaron",
+    "recordedHint_one": "{{count}} ruta sale del archivo; las demás se calculan.",
+    "recordedHint_other": "{{count}} rutas salen del archivo; las demás se calculan.",
+    "routed": "Calculadas sobre la red vial",
+    "routedHint": "Líneas más prolijas; pueden no coincidir con el camino que hicieron. Cada ruta se puede cambiar después.",
+    "appendNotice_one": "Este viaje ya tiene {{count}} parada: las importadas van después.",
+    "appendNotice_other": "Este viaje ya tiene {{count}} paradas: las importadas van después.",
+    "save_one": "Agregar {{count}} parada al viaje",
+    "save_other": "Agregar {{count}} paradas al viaje",
+    "naming": "Poniendo nombres… {{done}}/{{total}}",
+    "saving": "Guardando…",
+    "type": {
+      "HOME": "Casa",
+      "WORK": "Trabajo"
+    }
   }
 }

@@ -326,5 +326,50 @@
     "alreadyMember": "That person is already in the group.",
     "badEmail": "That email address doesn't look right.",
     "inviteFailed": "The invite could not be sent."
+  },
+  "import": {
+    "link": "Import from Google Timeline or GPX",
+    "title": "Import a trip",
+    "privacy": "Your file is read in this browser only. Only the stops and roads you save are uploaded, never the history file.",
+    "pick": "Choose files…",
+    "formats": "Timeline.json (Android or iPhone), Takeout monthly .json files, or .gpx tracks",
+    "howTo": "How do I get these files?",
+    "howAndroid": "Android: Settings → Location → Location services → Timeline → Export Timeline data. This saves Timeline.json.",
+    "howIos": "iPhone: Google Maps → your profile → Settings → Personal content → Export Timeline data.",
+    "howTakeout": "Older Google Takeout export: unzip it and pick the month files in Semantic Location History (e.g. 2025_OCTOBER.json). Several files at once are fine.",
+    "howGpx": "GPX: any track with times from a GPS app or device. Stops are found where the track stands still for a while.",
+    "reading": "Reading the file…",
+    "error": {
+      "unknown_format": "This file is not one we can read. Use Timeline.json, Takeout Semantic Location History .json files, or .gpx.",
+      "raw_history": "This is the raw location history (Records.json). Pick the Semantic Location History month files or Timeline.json instead.",
+      "mixed_formats": "Pick either GPX files or Timeline files, not both at once.",
+      "gpx_no_times": "This GPX track has no times, so stops and nights cannot be found.",
+      "empty": "No places or tracks found in this file."
+    },
+    "summary": "{{files}}: {{places}} places from {{from}} to {{to}}.",
+    "tripsFound": "Trips found (time away from home)",
+    "minStay": "Shortest stop",
+    "minutes_one": "{{count}} min",
+    "minutes_other": "{{count}} min",
+    "listHint": "Untick what should not be a stop. Nights make overnight stops; outings that come back to the same place become day trips from it.",
+    "include": "Include as a stop",
+    "nothing": "Nothing in these dates. Change the dates or the shortest stop.",
+    "addBack": "Click to include it again",
+    "roads": "Roads between stops",
+    "recorded": "As recorded",
+    "recordedHint_one": "{{count}} road from the file; others are calculated.",
+    "recordedHint_other": "{{count}} roads from the file; others are calculated.",
+    "routed": "Calculated on the road network",
+    "routedHint": "Smoother lines; may differ from the way you actually went. Each road can be changed later.",
+    "appendNotice_one": "This trip already has {{count}} stop: the imported ones go after it.",
+    "appendNotice_other": "This trip already has {{count}} stops: the imported ones go after them.",
+    "save_one": "Add {{count}} stop to the trip",
+    "save_other": "Add {{count}} stops to the trip",
+    "naming": "Naming places… {{done}}/{{total}}",
+    "saving": "Saving…",
+    "type": {
+      "HOME": "Home",
+      "WORK": "Work"
+    }
   }
 }

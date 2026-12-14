@@ -4,6 +4,7 @@ import { useAuth } from './lib/auth'
 import { authLink } from './lib/supabase'
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
 import { GroupPage } from './pages/GroupPage'
+import { ImportPage } from './pages/ImportPage'
 import { LoginPage } from './pages/LoginPage'
 import { SetPasswordPage } from './pages/SetPasswordPage'
 import { TripEditorPage } from './pages/TripEditorPage'
@@ -28,6 +29,7 @@ export default function App() {
         <Route path="/" element={<RequireAuth><TripsPage /></RequireAuth>} />
         <Route path="/group" element={<RequireAuth><GroupPage /></RequireAuth>} />
         <Route path="/trips/:tripId" element={<RequireAuth><TripEditorPage /></RequireAuth>} />
+        <Route path="/trips/:tripId/import" element={<RequireAuth><ImportPage /></RequireAuth>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>

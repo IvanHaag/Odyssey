@@ -437,6 +437,9 @@ function Editor({ trip }: { trip: Trip }) {
               )}
           </section>
 
+          <Link to={`/trips/${trip.id}/import`} className="text-sm text-sky-700 hover:underline">
+            ⇪ {t('import.link')}
+          </Link>
           <DeleteTrip tripId={trip.id} onDeleted={() => navigate('/')} />
         </aside>
         <div className={`${mobileView === 'map' ? 'block' : 'hidden'} relative min-w-0 flex-1 md:block`}>

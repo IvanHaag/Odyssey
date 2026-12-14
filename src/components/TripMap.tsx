@@ -1,7 +1,8 @@
 import type { ExpressionSpecification, MapLayerMouseEvent, Map as MlMap } from 'maplibre-gl'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import Map, { Layer, Marker, NavigationControl, ScaleControl, Source, type MapRef } from 'react-map-gl/maplibre'
-import { bounds, DEFAULT_VIEW, MAP_STYLE } from '../lib/geo'
+import { bounds, DEFAULT_VIEW, MAP_STYLE, MAP_STYLE_DARK } from '../lib/geo'
+import { useTheme } from '../lib/theme'
 
 export type MapStop = {
   id: string
@@ -51,6 +52,7 @@ const PLACE_SOURCE_LAYERS = new Set(['poi', 'mountain_peak', 'aerodrome_label'])
 
 export function TripMap({ trips, selectedStopId, onStopClick, onMapClick, onPlaceClick, onRouteClick, numbered, fitKey, onMapReady, children }: Props) {
   // Symbol layers of the base style that show places; filled in once the style has loaded.
+  const { dark } = useTheme()
   const [placeLayers, setPlaceLayers] = useState<string[]>([])
   const [overPlace, setOverPlace] = useState(false)
   const mapRef = useRef<MapRef>(null)
@@ -103,7 +105,7 @@ export function TripMap({ trips, selectedStopId, onStopClick, onMapClick, onPlac
     <Map
       ref={mapRef}
       initialViewState={DEFAULT_VIEW}
-      mapStyle={MAP_STYLE}
+      mapStyle={dark ? MAP_STYLE_DARK : MAP_STYLE}
       attributionControl={{ compact: true }}
       cursor={overPlace ? 'pointer' : onMapClick ? 'crosshair' : undefined}
       interactiveLayerIds={[...(onRouteClick ? ROUTE_LAYERS : []), ...(onPlaceClick ? placeLayers : [])]}
@@ -132,12 +134,16 @@ export function TripMap({ trips, selectedStopId, onStopClick, onMapClick, onPlac
         onMapClick?.(e.lngLat.lng, e.lngLat.lat)
       }}
       onLoad={() => {
-        const style = mapRef.current?.getMap().getStyle()
-        setPlaceLayers(
-          (style?.layers ?? [])
+        const ml = mapRef.current?.getMap()
+        // The clickable place layers depend on the base style, which changes with light / dark mode.
+        const findPlaceLayers = () => {
+          const ids = (ml?.getStyle()?.layers ?? [])
             .filter((l) => l.type === 'symbol' && 'source-layer' in l && PLACE_SOURCE_LAYERS.has(String(l['source-layer'])))
-            .map((l) => l.id),
-        )
+            .map((l) => l.id)
+          setPlaceLayers((prev) => (prev.join() === ids.join() ? prev : ids))
+        }
+        findPlaceLayers()
+        ml?.on('styledata', findPlaceLayers)
         if (mapRef.current) onMapReady?.(mapRef.current.getMap())
         // Handy for checking map data from the browser console while developing.
         if (import.meta.env.DEV && mapRef.current) (window as unknown as { __odysseyMap?: MlMap }).__odysseyMap = mapRef.current.getMap()
@@ -219,7 +225,7 @@ export function TripMap({ trips, selectedStopId, onStopClick, onMapClick, onPlac
                   >
                     {s.label}
                     {overnight && (
-                      <span className="absolute -right-2 -top-2 rounded-full bg-white px-0.5 text-[10px] leading-none text-indigo-700">☾</span>
+                      <span className="absolute -right-2 -top-2 rounded-full bg-surface px-0.5 text-[10px] leading-none text-indigo-700">☾</span>
                     )}
                   </div>
                 )

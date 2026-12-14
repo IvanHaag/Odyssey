@@ -92,7 +92,7 @@ function TripCard({ trip, color }: { trip: TripWithStops; color: string }) {
 
   return (
     <li>
-      <Link to={`/trips/${trip.id}`} className="block rounded-lg border bg-white p-3 shadow-sm hover:border-sky-400">
+      <Link to={`/trips/${trip.id}`} className="block rounded-lg border bg-surface p-3 shadow-sm hover:border-sky-400">
         <div className="flex items-center gap-2">
           <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: color }} />
           <span className="truncate font-medium">{trip.title}</span>
@@ -132,7 +132,7 @@ function CreateGroup() {
           onChange={(e) => setName(e.target.value)}
           maxLength={80}
           aria-label={t('trips.groupName')}
-          className="min-w-0 flex-1 rounded border border-slate-300 bg-white px-3 py-1.5"
+          className="min-w-0 flex-1 rounded border border-slate-300 bg-surface px-3 py-1.5"
         />
         <button
           disabled={!name.trim() || createGroup.isPending}

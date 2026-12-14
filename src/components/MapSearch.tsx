@@ -299,7 +299,7 @@ export function MapSearch({
 
   return (
     <div className="pointer-events-auto w-[min(20rem,calc(100vw-4.5rem))] space-y-2 text-sm">
-      <div className="flex items-center rounded-lg bg-white shadow-md ring-1 ring-slate-200">
+      <div className="flex items-center rounded-lg bg-surface shadow-md ring-1 ring-slate-200">
         <span className="pl-3 text-slate-400">⌕</span>
         <input
           type="search"
@@ -333,7 +333,7 @@ export function MapSearch({
             type="button"
             onClick={() => void runCategory(cat)}
             className={`rounded-full px-2.5 py-1 text-xs shadow-sm ring-1 ${
-              category === cat ? 'bg-sky-700 text-white ring-sky-700' : 'bg-white text-slate-700 ring-slate-200 hover:bg-slate-50'
+              category === cat ? 'bg-sky-700 text-white ring-sky-700' : 'bg-surface text-slate-700 ring-slate-200 hover:bg-slate-50'
             }`}
           >
             {t(`search.cat.${cat}`)}
@@ -342,16 +342,16 @@ export function MapSearch({
       </div>
 
       {!category && query.trim().length >= 3 && deepDone !== query.trim() && status !== 'loading' && (
-        <p className="rounded bg-white/95 px-2 py-1 text-xs text-slate-600 shadow-sm">{t('search.enterForMore')}</p>
+        <p className="rounded bg-surface/95 px-2 py-1 text-xs text-slate-600 shadow-sm">{t('search.enterForMore')}</p>
       )}
       {status !== 'idle' && (
-        <p className={`rounded bg-white/95 px-2 py-1 text-xs shadow-sm ${status === 'loading' || status === 'none' ? 'text-slate-600' : 'text-amber-700'}`}>
+        <p className={`rounded bg-surface/95 px-2 py-1 text-xs shadow-sm ${status === 'loading' || status === 'none' ? 'text-slate-600' : 'text-amber-700'}`}>
           {t(`search.status.${status}`)}
         </p>
       )}
 
       {showList && (
-        <div className="overflow-hidden rounded-lg bg-white shadow-md ring-1 ring-slate-200">
+        <div className="overflow-hidden rounded-lg bg-surface shadow-md ring-1 ring-slate-200">
           <div className="flex items-center justify-between border-b px-3 py-1.5 text-xs text-slate-500">
             <span>{scope ? t(`search.scope.${scope}`, { count: hits.length }) : t('search.results', { count: hits.length })}</span>
             <button type="button" className="hover:text-slate-800" onClick={() => setListOpen(false)}>
@@ -380,7 +380,7 @@ export function MapSearch({
         </div>
       )}
       {!listOpen && hits.length > 0 && (
-        <button type="button" onClick={() => setListOpen(true)} className="rounded bg-white px-2 py-1 text-xs shadow-sm ring-1 ring-slate-200">
+        <button type="button" onClick={() => setListOpen(true)} className="rounded bg-surface px-2 py-1 text-xs shadow-sm ring-1 ring-slate-200">
           {t('search.showList', { count: hits.length })}
         </button>
       )}

@@ -24,7 +24,7 @@ export function LegRoutePanel({
   const active = draft?.mode ?? leg.route_mode
 
   return (
-    <div className="pointer-events-auto w-[min(26rem,calc(100vw-1.5rem))] space-y-2 rounded-lg bg-white p-3 text-sm shadow-lg ring-1 ring-slate-200">
+    <div className="pointer-events-auto w-[min(26rem,calc(100vw-1.5rem))] space-y-2 rounded-lg bg-surface p-3 text-sm shadow-lg ring-1 ring-slate-200">
       <div className="flex items-center justify-between gap-2">
         <h3 className="font-medium">{t('leg.title', { from: edit.from.label, to: edit.to.label })}</h3>
         <button type="button" onClick={onClose} aria-label={t('leg.close')} className="text-lg leading-none text-slate-400 hover:text-slate-700">
@@ -42,7 +42,7 @@ export function LegRoutePanel({
               else onSave(mode)
             }}
             className={`rounded px-2 py-1.5 text-xs ring-1 disabled:opacity-50 ${
-              active === mode ? 'bg-sky-700 text-white ring-sky-700' : 'bg-white text-slate-700 ring-slate-300 hover:bg-slate-50'
+              active === mode ? 'bg-sky-700 text-white ring-sky-700' : 'bg-surface text-slate-700 ring-slate-300 hover:bg-slate-50'
             }`}
           >
             {t(`leg.mode.${mode}`)}
@@ -124,7 +124,7 @@ export function LegDraftLayer({ edit, onChange }: { edit: LegEdit; onChange: (dr
                 onChange({ ...draft, points: draft.points.filter((_, j) => j !== i) })
               }}
             >
-              <div className="h-3.5 w-3.5 cursor-move rounded-full border-2 border-orange-600 bg-white shadow" />
+              <div className="h-3.5 w-3.5 cursor-move rounded-full border-2 border-orange-600 bg-surface shadow" />
             </Marker>
           ))}
         </>

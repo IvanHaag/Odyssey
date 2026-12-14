@@ -5,6 +5,14 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Odyssey</title>
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      // Dark mode before the app loads, so a dark page does not flash white (src/lib/theme.ts keeps it up to date).
+      try {
+        var t = localStorage.getItem("odyssey-theme")
+        if (t === "dark" || (t !== "light" && matchMedia("(prefers-color-scheme: dark)").matches)) document.documentElement.classList.add("dark")
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

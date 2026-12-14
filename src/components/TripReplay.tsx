@@ -202,13 +202,22 @@ export function TripReplay({ replay, stops, controlsHost, onDay, onClose }: Prop
     }),
     [replay, f.doneCount],
   )
+  // The car travels in the same source as the line it draws. A GeoJSON update is processed off the main
+  // thread and can take a few frames on a phone; a separate HTML marker moved instantly and the line
+  // trailed behind it. In one source, both are always drawn from the same frame.
   const head = {
     type: 'FeatureCollection' as const,
-    features:
-      f.head && f.head.coords.length > 1
+    features: [
+      ...(f.head && f.head.coords.length > 1
         ? [{ type: 'Feature' as const, properties: { kind: f.head.kind }, geometry: { type: 'LineString' as const, coordinates: f.head.coords } }]
-        : [],
+        : []),
+      ...(f.point && !f.ended && f.head
+        ? [{ type: 'Feature' as const, properties: { kind: 'car' }, geometry: { type: 'Point' as const, coordinates: f.point } }]
+        : []),
+    ],
   }
+  // Pulse of the car's halo, from the replay clock (still when paused).
+  const pulse = (position * secondsPerDay) % 1.2 / 1.2
 
   const lang = i18n.resolvedLanguage
   const dateFmt = new Intl.DateTimeFormat(lang, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
@@ -224,7 +233,7 @@ export function TripReplay({ replay, stops, controlsHost, onDay, onClose }: Prop
   }
 
   const controls = plan && (
-    <div className="pointer-events-auto w-[calc(100vw-1.5rem)] md:w-[min(36rem,calc(100vw-30rem))] md:min-w-80 rounded-lg bg-white/95 p-3 shadow-lg ring-1 ring-slate-200 backdrop-blur">
+    <div className="pointer-events-auto w-[calc(100vw-1.5rem)] md:w-[min(36rem,calc(100vw-30rem))] md:min-w-80 rounded-lg bg-surface/95 p-3 shadow-lg ring-1 ring-slate-200 backdrop-blur">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-sm font-semibold text-slate-900">
@@ -290,7 +299,7 @@ export function TripReplay({ replay, stops, controlsHost, onDay, onClose }: Prop
           onChange={(e) => setSecondsPerDay(Number(e.target.value))}
           aria-label={t('replay.speed')}
           title={t('replay.speed')}
-          className="shrink-0 rounded border border-slate-300 bg-white px-1 py-1 text-xs"
+          className="shrink-0 rounded border border-slate-300 bg-surface px-1 py-1 text-xs"
         >
           {SPEEDS.map((s) => (
             <option key={s} value={s}>
@@ -319,12 +328,25 @@ export function TripReplay({ replay, stops, controlsHost, onDay, onClose }: Prop
         <Layer id="replay-done-main" type="line" filter={['==', ['get', 'kind'], 'main']} layout={{ 'line-join': 'round', 'line-cap': 'round' }} paint={{ 'line-color': MAIN, 'line-width': 4 }} />
       </Source>
       <Source id="replay-head" type="geojson" data={head}>
-        <Layer id="replay-head-casing" type="line" layout={{ 'line-join': 'round', 'line-cap': 'round' }} paint={{ 'line-color': '#ffffff', 'line-width': 8, 'line-opacity': 0.9 }} />
+        <Layer id="replay-head-casing" type="line" filter={['==', ['geometry-type'], 'LineString']} layout={{ 'line-join': 'round', 'line-cap': 'round' }} paint={{ 'line-color': '#ffffff', 'line-width': 8, 'line-opacity': 0.9 }} />
         <Layer
           id="replay-head-line"
           type="line"
+          filter={['==', ['geometry-type'], 'LineString']}
           layout={{ 'line-join': 'round', 'line-cap': 'round' }}
           paint={{ 'line-color': ['match', ['get', 'kind'], 'day', DAY, MAIN], 'line-width': 5 }}
+        />
+        <Layer
+          id="replay-car-halo"
+          type="circle"
+          filter={['==', ['geometry-type'], 'Point']}
+          paint={{ 'circle-color': '#fbbf24', 'circle-radius': 8 + 10 * pulse, 'circle-opacity': 0.6 * (1 - pulse), 'circle-pitch-alignment': 'map' }}
+        />
+        <Layer
+          id="replay-car"
+          type="circle"
+          filter={['==', ['geometry-type'], 'Point']}
+          paint={{ 'circle-color': '#f59e0b', 'circle-radius': 8, 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2 }}
         />
       </Source>
       {stops
@@ -340,19 +362,11 @@ export function TripReplay({ replay, stops, controlsHost, onDay, onClose }: Prop
                 {s.label}
               </div>
               {f.reachedToday.has(s.id) && (
-                <span className="absolute left-full ml-1 whitespace-nowrap rounded bg-white/90 px-1.5 py-0.5 text-xs font-medium text-slate-800 shadow">{s.name}</span>
+                <span className="absolute left-full ml-1 whitespace-nowrap rounded bg-surface/90 px-1.5 py-0.5 text-xs font-medium text-slate-800 shadow">{s.name}</span>
               )}
             </div>
           </Marker>
         ))}
-      {f.point && !f.ended && f.head && (
-        <Marker longitude={f.point[0]} latitude={f.point[1]} anchor="center" style={{ zIndex: 3 }}>
-          <div className="relative h-4 w-4">
-            <span className="absolute inset-0 animate-ping rounded-full bg-amber-400 opacity-75" />
-            <span className="absolute inset-0 rounded-full border-2 border-white bg-amber-500 shadow" />
-          </div>
-        </Marker>
-      )}
       {controlsHost && controls && createPortal(controls, controlsHost)}
     </>
   )

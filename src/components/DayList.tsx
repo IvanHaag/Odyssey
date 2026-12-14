@@ -63,7 +63,7 @@ export function DayList({ days, legs, labels, selectedDay, onSelectDay, onNights
         return (
           <li
             key={day.number}
-            className={`cursor-pointer rounded border bg-white p-3 text-sm shadow-sm transition ${
+            className={`cursor-pointer rounded border bg-surface p-3 text-sm shadow-sm transition ${
               selected ? 'border-amber-400 ring-2 ring-amber-300' : 'border-slate-200 hover:border-slate-300'
             }`}
             onClick={() => onSelectDay(selected ? null : day.number)}
@@ -112,7 +112,7 @@ export function DayList({ days, legs, labels, selectedDay, onSelectDay, onNights
                       value={dt.stayDay}
                       onChange={(e) => onDayTripDay(dt.dayTrip.id, Number(e.target.value))}
                       aria-label={t('days.moveDayTrip')}
-                      className="rounded border border-teal-300 bg-white px-1 py-0.5 text-xs"
+                      className="rounded border border-teal-300 bg-surface px-1 py-0.5 text-xs"
                     >
                       {dt.window.map((n, i) => (
                         <option key={n} value={i}>

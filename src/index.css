@@ -1,6 +1,14 @@
 @import "tailwindcss";
 @import "maplibre-gl/dist/maplibre-gl.css";
 
+/* Dark mode follows a .dark class on <html> (set from the theme toggle, or the system setting). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  /* Panels, cards and inputs. White in light mode, dark slate in dark mode. */
+  --color-surface: #ffffff;
+}
+
 html, body, #root { height: 100%; }
 /* Phones: the visible height, without the browser bars. */
 #root { height: 100dvh; }
@@ -8,6 +16,69 @@ html, body, #root { height: 100%; }
 @media (pointer: coarse) {
   input, select, textarea { font-size: 16px !important; }
 }
+
+/*
+ * Dark mode. Rather than a dark: twin on every class, the palette itself is swapped:
+ * the slate scale is turned around (light backgrounds become dark, dark text becomes light),
+ * and the pale tints of the accent colours become deep ones. Strong accents (buttons,
+ * markers, the 500–800 shades used as backgrounds) keep their colour, so white text on them still reads.
+ */
+.dark {
+  color-scheme: dark;
+  --color-surface: oklch(20.8% 0.042 265.755);
+  --color-slate-50: oklch(12.9% 0.042 264.695);
+  --color-slate-100: oklch(27.9% 0.041 260.031);
+  --color-slate-200: oklch(37.2% 0.044 257.287);
+  --color-slate-300: oklch(44.6% 0.043 257.281);
+  --color-slate-400: oklch(55.4% 0.046 257.417);
+  --color-slate-500: oklch(70.4% 0.04 256.788);
+  --color-slate-600: oklch(86.9% 0.022 252.894);
+  --color-slate-700: oklch(92.9% 0.013 255.508);
+  --color-slate-800: oklch(96.8% 0.007 247.896);
+  --color-slate-900: oklch(98.4% 0.003 247.858);
+  --color-sky-50: oklch(29% 0.06 237);
+  --color-sky-100: oklch(33% 0.08 237);
+  --color-sky-200: oklch(40% 0.09 232);
+  --color-teal-50: oklch(29% 0.05 181);
+  --color-teal-100: oklch(33% 0.06 181);
+  --color-teal-200: oklch(40% 0.08 181);
+  --color-indigo-50: oklch(29% 0.07 273);
+  --color-indigo-100: oklch(33% 0.09 273);
+  --color-indigo-200: oklch(40% 0.11 274);
+  --color-amber-50: oklch(30% 0.06 85);
+  --color-amber-100: oklch(35% 0.08 88);
+  --color-amber-200: oklch(42% 0.1 92);
+  --color-red-50: oklch(30% 0.07 20);
+  --color-red-100: oklch(34% 0.09 20);
+  background: var(--color-slate-50);
+  color: var(--color-slate-900);
+}
+/* Accent text: the deep shades used on white are too dark on slate, so they lighten. */
+.dark :is(.text-sky-700, .text-sky-800, .hover\:text-sky-800:hover) { color: oklch(82.8% 0.111 230.318); }
+.dark :is(.text-teal-700, .text-teal-800) { color: oklch(85.5% 0.138 181.071); }
+.dark :is(.text-indigo-700, .text-indigo-800) { color: oklch(78.5% 0.115 274.713); }
+.dark :is(.text-amber-700, .text-amber-800, .text-amber-900) { color: oklch(87.9% 0.169 91.605); }
+.dark :is(.text-red-600, .text-red-700) { color: oklch(70.4% 0.191 22.216); }
+.dark :is(.border-sky-700, .ring-sky-700) { --tw-ring-color: oklch(74.6% 0.16 232.661); border-color: oklch(74.6% 0.16 232.661); }
+.dark :is(.accent-sky-700) { accent-color: oklch(74.6% 0.16 232.661); }
+
+/* MapLibre's own popups and buttons. */
+.dark .maplibregl-popup-content { background: var(--color-surface); color: var(--color-slate-900); }
+.dark .maplibregl-popup-close-button { color: var(--color-slate-600); }
+.dark .maplibregl-popup-anchor-top .maplibregl-popup-tip,
+.dark .maplibregl-popup-anchor-top-left .maplibregl-popup-tip,
+.dark .maplibregl-popup-anchor-top-right .maplibregl-popup-tip { border-bottom-color: var(--color-surface); }
+.dark .maplibregl-popup-anchor-bottom .maplibregl-popup-tip,
+.dark .maplibregl-popup-anchor-bottom-left .maplibregl-popup-tip,
+.dark .maplibregl-popup-anchor-bottom-right .maplibregl-popup-tip { border-top-color: var(--color-surface); }
+.dark .maplibregl-popup-anchor-left .maplibregl-popup-tip { border-right-color: var(--color-surface); }
+.dark .maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color: var(--color-surface); }
+.dark .maplibregl-ctrl-group { background: var(--color-surface); }
+.dark .maplibregl-ctrl-group button + button { border-top-color: var(--color-slate-200); }
+.dark .maplibregl-ctrl button .maplibregl-ctrl-icon { filter: invert(1); }
+.dark .maplibregl-ctrl-attrib { background: color-mix(in oklab, var(--color-surface) 80%, transparent); color: var(--color-slate-600); }
+.dark .maplibregl-ctrl-attrib a { color: var(--color-slate-700); }
+.dark .maplibregl-ctrl-attrib-button { filter: invert(1); }
 
 /* Replay: a stop appears with a small bounce when the trace reaches it. */
 @keyframes replay-pop {

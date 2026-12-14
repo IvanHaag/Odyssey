@@ -228,7 +228,7 @@ export function StopList(props: Props) {
       </SortableContext>
       <DragOverlay>
         {active ? (
-          <div className="rounded border border-sky-400 bg-white px-3 py-2 text-sm font-medium shadow-lg">
+          <div className="rounded border border-sky-400 bg-surface px-3 py-2 text-sm font-medium shadow-lg">
             {labels.get(active.id)} · {active.name}
           </div>
         ) : null}
@@ -353,7 +353,7 @@ function StopRow({ stop, label, role, main, selected, onSelect, onUpdate, onDele
     <div
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={`rounded border bg-white ${selected ? 'border-amber-400 ring-2 ring-amber-200' : 'border-slate-200'} ${
+      className={`rounded border bg-surface ${selected ? 'border-amber-400 ring-2 ring-amber-200' : 'border-slate-200'} ${
         isDragging ? 'opacity-40' : ''
       }`}
     >
@@ -433,7 +433,7 @@ function StopRow({ stop, label, role, main, selected, onSelect, onUpdate, onDele
                 <select
                   value=""
                   onChange={(e) => e.target.value && onCreateDayTrip(e.target.value, stop.id)}
-                  className="min-w-0 flex-1 rounded border border-slate-300 bg-white px-2 py-1"
+                  className="min-w-0 flex-1 rounded border border-slate-300 bg-surface px-2 py-1"
                 >
                   <option value="">{t('editor.chooseBase')}</option>
                   {main

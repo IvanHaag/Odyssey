@@ -243,5 +243,11 @@
     "perDay": "{{s}} s/day",
     "freeDay": "Free day",
     "ofTotal": "of {{km}} km"
+  },
+  "theme": {
+    "label": "Theme",
+    "system": "device setting",
+    "light": "light",
+    "dark": "dark"
   }
 }

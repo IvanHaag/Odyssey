@@ -267,7 +267,7 @@ function Editor({ trip }: { trip: Trip }) {
         <span className="text-slate-300">/</span>
         <Link to="/" className="text-sm text-slate-600 hover:underline">{t('nav.trips')}</Link>
       </AppHeader>
-      <div className="flex border-b bg-white md:hidden">
+      <div className="flex border-b bg-surface md:hidden">
         {(['map', 'plan'] as const).map((v) => (
           <button
             key={v}
@@ -568,7 +568,7 @@ function TripDetails({ trip }: { trip: Trip }) {
         onBlur={(e) => save('title', e.target.value)}
         aria-label={t('editor.tripTitle')}
         maxLength={120}
-        className="w-full rounded border border-transparent bg-transparent px-1 text-xl font-semibold hover:border-slate-300 focus:border-slate-300 focus:bg-white"
+        className="w-full rounded border border-transparent bg-transparent px-1 text-xl font-semibold hover:border-slate-300 focus:border-slate-300 focus:bg-surface"
       />
       <div className="flex gap-2 text-sm">
         <label className="flex-1">

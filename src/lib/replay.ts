@@ -4,7 +4,7 @@ import { pairKey } from './itinerary'
 import type { Transport } from './types'
 
 /** Speed of the trace at normal speed, in km of the trip per second. */
-export const REPLAY_KM_PER_SECOND = 80
+export const REPLAY_KM_PER_SECOND = 40
 /** Seconds before the trace starts (the camera moves to the day) and after it ends (a pause). */
 const LEAD_S = 0.8
 const HOLD_S = 1.2

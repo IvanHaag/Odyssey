@@ -107,8 +107,10 @@ function progressOn(line: DayLine, f: ReplayFrame) {
  * Colours along the day's line up to `p` (each leg its own colour), clear after it. Changing a paint property
  * is instant, where new line data goes through the map's worker and lags (the trace used to jump).
  */
+const HIDDEN: ExpressionSpecification = ['step', ['line-progress'], CLEAR, 1, CLEAR]
+
 function reveal(line: DayLine, p: number, color: (kind: 'main' | 'day') => string): ExpressionSpecification {
-  if (p <= 0) return ['step', ['line-progress'], CLEAR, 1, CLEAR]
+  if (p <= 0) return HIDDEN
   const out: (number | string)[] = []
   let last = 0
   for (let k = 1; k < line.starts.length; k++) {
@@ -431,22 +433,19 @@ export function TripReplay({ replay, stops, controlsHost, onDay, onClose }: Prop
         <Layer id="replay-done-main" type="line" filter={['==', ['get', 'kind'], 'main']} layout={{ 'line-join': 'round', 'line-cap': 'round' }} paint={{ 'line-color': MAIN, 'line-width': 4 }} />
       </Source>
       <Source id="replay-head" type="geojson" data={headData} lineMetrics>
-        {headLine && (
-          <>
-            <Layer
-              id="replay-head-casing"
-              type="line"
-              layout={{ 'line-join': 'round', 'line-cap': 'round' }}
-              paint={{ 'line-width': 8, 'line-gradient': reveal(headLine, progress, (k) => (k === 'main' ? CASING : CLEAR)) }}
-            />
-            <Layer
-              id="replay-head-line"
-              type="line"
-              layout={{ 'line-join': 'round', 'line-cap': 'round' }}
-              paint={{ 'line-width': 5, 'line-gradient': reveal(headLine, progress, (k) => (k === 'main' ? MAIN : DAY)) }}
-            />
-          </>
-        )}
+        {/* Direct children (no fragment): <Source> gives its id only to the layers directly inside it. */}
+        <Layer
+          id="replay-head-casing"
+          type="line"
+          layout={{ 'line-join': 'round', 'line-cap': 'round' }}
+          paint={{ 'line-width': 8, 'line-gradient': headLine ? reveal(headLine, progress, (k) => (k === 'main' ? CASING : CLEAR)) : HIDDEN }}
+        />
+        <Layer
+          id="replay-head-line"
+          type="line"
+          layout={{ 'line-join': 'round', 'line-cap': 'round' }}
+          paint={{ 'line-width': 5, 'line-gradient': headLine ? reveal(headLine, progress, (k) => (k === 'main' ? MAIN : DAY)) : HIDDEN }}
+        />
       </Source>
       {vehicle &&
         createPortal(

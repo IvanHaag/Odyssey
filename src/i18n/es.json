@@ -5,7 +5,8 @@
   },
   "nav": {
     "trips": "Viajes",
-    "signOut": "Cerrar sesión"
+    "signOut": "Cerrar sesión",
+    "group": "Familia"
   },
   "auth": {
     "title": "Iniciar sesión",
@@ -13,7 +14,26 @@
     "password": "Contraseña",
     "submit": "Entrar",
     "forgot": "¿Olvidaste tu contraseña?",
-    "notConfigured": "Supabase todavía no está configurado. Copia .env.example a .env y completa la URL del proyecto y la anon key."
+    "notConfigured": "Supabase todavía no está configurado. Copia .env.example a .env y completa la URL del proyecto y la anon key.",
+    "invalidCredentials": "Correo o contraseña incorrectos.",
+    "inviteOnly": "Odyssey es solo por invitación. Pide una invitación al propietario del grupo familiar.",
+    "resetTitle": "Restablecer la contraseña",
+    "resetIntro": "Escribe tu correo y te enviaremos un enlace para elegir una contraseña nueva.",
+    "resetSend": "Enviar enlace",
+    "resetSent": "Si ese correo tiene una cuenta, el enlace ya está en camino. Revisa tu bandeja de entrada (y el spam).",
+    "backToSignIn": "Volver a iniciar sesión",
+    "linkExpired": "Este enlace caducó o ya se usó. Pide uno nuevo abajo, o pide al propietario que te reenvíe la invitación.",
+    "linkInvalid": "Esta página necesita el enlace de un correo de invitación o de restablecimiento.",
+    "welcomeTitle": "Bienvenido a Odyssey",
+    "welcomeIntro": "Te invitaron como {{email}}. Elige tu nombre y una contraseña para terminar.",
+    "newPasswordTitle": "Elige una contraseña nueva",
+    "newPassword": "Contraseña nueva",
+    "confirmPassword": "Repite la contraseña",
+    "savePassword": "Guardar contraseña",
+    "passwordTooShort": "Usa al menos {{count}} caracteres.",
+    "passwordMismatch": "Las contraseñas no coinciden.",
+    "samePassword": "Esa es tu contraseña actual. Elige otra.",
+    "weakPassword": "Esa contraseña es demasiado débil. Prueba con una más larga."
   },
   "trips": {
     "title": "Viajes",
@@ -249,5 +269,31 @@
     "system": "según el dispositivo",
     "light": "claro",
     "dark": "oscuro"
+  },
+  "group": {
+    "none": "Todavía no estás en un grupo familiar.",
+    "members": "Miembros",
+    "you": "tú",
+    "yourName": "Tu nombre",
+    "save": "Guardar",
+    "role": {
+      "owner": "Propietario",
+      "member": "Miembro"
+    },
+    "statusInvited": "Invitado",
+    "remove": "Quitar",
+    "confirmRemove": "Sí, quitar",
+    "invite": "Invitar a alguien",
+    "inviteIntro": "Recibe un correo con un enlace para elegir su contraseña. Todos en el grupo pueden ver y editar todos los viajes.",
+    "nameOptional": "Nombre (opcional)",
+    "sendInvite": "Enviar invitación",
+    "inviteSent": "Invitación enviada a {{email}}.",
+    "added": "{{email}} ya tenía cuenta y se añadió al grupo.",
+    "resendHint": "¿No llega la invitación? Envíala de nuevo: quien aún no la aceptó recibe un enlace nuevo.",
+    "onlyOwnerInvites": "Solo el propietario del grupo puede invitar.",
+    "notConfigured": "Las invitaciones todavía no están configuradas en el servidor (falta SUPABASE_SERVICE_ROLE_KEY).",
+    "alreadyMember": "Esa persona ya está en el grupo.",
+    "badEmail": "Esa dirección de correo no parece válida.",
+    "inviteFailed": "No se pudo enviar la invitación."
   }
 }

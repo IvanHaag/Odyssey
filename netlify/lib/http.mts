@@ -22,3 +22,21 @@ export async function isSignedIn(req: Request) {
   const { data, error } = await createClient(url, key).auth.getUser(token)
   return !error && Boolean(data.user)
 }
+
+/** The signed-in user behind the request's Supabase token, or null. */
+export async function currentUser(req: Request) {
+  const token = req.headers.get('authorization')?.replace(/^Bearer\s+/i, '')
+  const url = process.env.VITE_SUPABASE_URL
+  const key = process.env.VITE_SUPABASE_ANON_KEY
+  if (!token || !url || !key) return null
+  const { data, error } = await createClient(url, key).auth.getUser(token)
+  return error ? null : data.user
+}
+
+/** Service-role client: bypasses RLS, can invite users. Server-side only; null when the key is missing. */
+export function adminClient() {
+  const url = process.env.VITE_SUPABASE_URL
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY
+  if (!url || !key) return null
+  return createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } })
+}

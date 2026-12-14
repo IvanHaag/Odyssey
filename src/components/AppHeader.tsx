@@ -14,6 +14,7 @@ export function AppHeader({ children }: { children?: ReactNode }) {
         {children}
       </div>
       <div className="flex shrink-0 items-center gap-3">
+        <Link to="/group" className="text-sm text-slate-600 hover:underline">{t('nav.group')}</Link>
         <ThemeToggle />
         <LanguageToggle />
         <button className="text-sm text-slate-600 hover:underline" onClick={() => void supabase.auth.signOut()}>

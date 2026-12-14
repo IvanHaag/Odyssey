@@ -9,6 +9,7 @@ const functions: Record<string, string> = {
   '/api/geocode': '/netlify/functions/geocode.mts',
   '/api/route': '/netlify/functions/route.mts',
   '/api/pois': '/netlify/functions/pois.mts',
+  '/api/members': '/netlify/functions/members.mts',
 }
 
 function netlifyFunctionsDev(env: Record<string, string>): Plugin {

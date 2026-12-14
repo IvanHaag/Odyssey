@@ -5,7 +5,8 @@
   },
   "nav": {
     "trips": "Trips",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "group": "Family"
   },
   "auth": {
     "title": "Sign in",
@@ -13,7 +14,26 @@
     "password": "Password",
     "submit": "Sign in",
     "forgot": "Forgot password?",
-    "notConfigured": "Supabase is not configured yet. Copy .env.example to .env and fill in the project URL and anon key."
+    "notConfigured": "Supabase is not configured yet. Copy .env.example to .env and fill in the project URL and anon key.",
+    "invalidCredentials": "Wrong email or password.",
+    "inviteOnly": "Odyssey is invite-only. Ask the family group owner for an invite.",
+    "resetTitle": "Reset your password",
+    "resetIntro": "Enter your email and we'll send you a link to choose a new password.",
+    "resetSend": "Send reset link",
+    "resetSent": "If that email has an account, a reset link is on its way. Check your inbox (and spam).",
+    "backToSignIn": "Back to sign in",
+    "linkExpired": "This link has expired or was already used. Request a new one below, or ask the owner to send the invite again.",
+    "linkInvalid": "This page needs a link from an invite or password-reset email.",
+    "welcomeTitle": "Welcome to Odyssey",
+    "welcomeIntro": "You were invited as {{email}}. Choose your name and a password to finish.",
+    "newPasswordTitle": "Choose a new password",
+    "newPassword": "New password",
+    "confirmPassword": "Repeat password",
+    "savePassword": "Save password",
+    "passwordTooShort": "Use at least {{count}} characters.",
+    "passwordMismatch": "The passwords don't match.",
+    "samePassword": "That is your current password. Choose a different one.",
+    "weakPassword": "That password is too weak. Try a longer one."
   },
   "trips": {
     "title": "Trips",
@@ -249,5 +269,31 @@
     "system": "device setting",
     "light": "light",
     "dark": "dark"
+  },
+  "group": {
+    "none": "You aren't in a family group yet.",
+    "members": "Members",
+    "you": "you",
+    "yourName": "Your name",
+    "save": "Save",
+    "role": {
+      "owner": "Owner",
+      "member": "Member"
+    },
+    "statusInvited": "Invited",
+    "remove": "Remove",
+    "confirmRemove": "Yes, remove",
+    "invite": "Invite someone",
+    "inviteIntro": "They get an email with a link to choose their password. Everyone in the group can see and edit all trips.",
+    "nameOptional": "Name (optional)",
+    "sendInvite": "Send invite",
+    "inviteSent": "Invite sent to {{email}}.",
+    "added": "{{email}} already had an account and was added to the group.",
+    "resendHint": "Invite not arriving? Send it again: someone who hasn't accepted yet gets a fresh link.",
+    "onlyOwnerInvites": "Only the group owner can invite people.",
+    "notConfigured": "Invites are not set up on the server yet (SUPABASE_SERVICE_ROLE_KEY is missing).",
+    "alreadyMember": "That person is already in the group.",
+    "badEmail": "That email address doesn't look right.",
+    "inviteFailed": "The invite could not be sent."
   }
 }

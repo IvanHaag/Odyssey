@@ -108,7 +108,8 @@
     "addStopHint": "Search above the map, or click the map, to add a stop. Drag ⠿ to reorder.",
     "tab": {
       "days": "Days",
-      "stops": "Stops"
+      "stops": "Stops",
+      "places": "Places"
     },
     "view": {
       "map": "Map",
@@ -199,6 +200,36 @@
       "winery": "Winery",
       "zoo": "Zoo",
       "theme_park": "Theme park"
+    }
+  },
+  "places": {
+    "empty": "No places yet. Save the spots you want to remember: a viewpoint, a great lunch, a fuel stop.",
+    "addHint": "Click the map, a road, or a search result to save a place. Drag a selected pin to move it.",
+    "addHere": "Save a place here",
+    "save": "Save as a place",
+    "remove": "Remove place",
+    "category": "Category",
+    "attachedTo": "Part of",
+    "auto": "Nearest stop or road",
+    "autoIs": "Nearest: {{where}}",
+    "stops": "Stops",
+    "roads": "Roads",
+    "atStop": "at {{label}} {{name}}",
+    "onRoad": "on the road {{from}} → {{to}}",
+    "day": "Day",
+    "dayAuto": "Day of its stop or road",
+    "dragHint": "Drag the pin on the map to move it.",
+    "cat": {
+      "sights": "Sights",
+      "nature": "Nature",
+      "beach": "Beach",
+      "food": "Food",
+      "cafe": "Café",
+      "fuel": "Fuel",
+      "lodging": "Lodging",
+      "camping": "Camping",
+      "groceries": "Groceries",
+      "other": "Other"
     }
   },
   "leg": {

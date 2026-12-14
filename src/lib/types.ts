@@ -66,3 +66,20 @@ export type Leg = {
   /** Via points of a 'custom' leg, [lng, lat]. */
   via: [number, number][] | null
 }
+
+/** A place of interest on the trip (table pois): not a stop, but somewhere seen or visited along the way. */
+export type Place = {
+  id: string
+  trip_id: string
+  name: string
+  category: string | null
+  lng: number
+  lat: number
+  notes: string | null
+  /** Attached to a stop, or to the road (leg) between two stops; both null = the nearest one. */
+  stop_id: string | null
+  leg_id: string | null
+  visited_at: string | null
+}
+
+export type NewPlace = Pick<Place, 'name' | 'category' | 'lng' | 'lat'> & Partial<Pick<Place, 'notes' | 'stop_id' | 'leg_id'>>

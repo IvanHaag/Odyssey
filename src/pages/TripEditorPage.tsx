@@ -12,12 +12,18 @@ import { DayList } from '../components/DayList'
 import { buildDays } from '../lib/days'
 import { bounds } from '../lib/geo'
 import { StopList } from '../components/StopList'
+import { PlaceList, type PlaceRow } from '../components/PlaceList'
+import { categoryForKind, effectiveAttachment, nearestAttachment, PLACE_ICONS, placeCategory, placeDays } from '../lib/places'
 import { TripReplay, type ReplayStop } from '../components/TripReplay'
 import { buildReplay, type Replay } from '../lib/replay'
 import { TripMap, type RouteClick } from '../components/TripMap'
 import {
+  useAddPlace,
   useAddStop,
   useCreateDayTrip,
+  useDeletePlace,
+  usePlaces,
+  useUpdatePlace,
   useDayTrips,
   useDeleteStop,
   useMoveStop,
@@ -80,7 +86,12 @@ function Editor({ trip }: { trip: Trip }) {
   const addStop = useAddStop(trip.id)
   const updateStop = useUpdateStop(trip.id)
   const updateDayTrip = useUpdateDayTrip(trip.id)
-  const [tab, setTab] = useState<'days' | 'stops'>('days')
+  const [tab, setTab] = useState<'days' | 'stops' | 'places'>('days')
+  const places = usePlaces(trip.id)
+  const addPlace = useAddPlace(trip.id)
+  const updatePlace = useUpdatePlace(trip.id)
+  const deletePlace = useDeletePlace(trip.id)
+  const [selectedPlaceId, setSelectedPlaceId] = useState<string | null>(null)
   const [selectedDay, setSelectedDay] = useState<number | null>(null)
   const deleteStop = useDeleteStop(trip.id)
   const reorder = useReorderStops(trip.id)
@@ -124,6 +135,22 @@ function Editor({ trip }: { trip: Trip }) {
   })
 
   const days = buildDays(itinerary, trip.start_date)
+
+  // Places of interest: each with what it is attached to (its own choice, or the nearest stop / road) and its day.
+  const stopsInOrder = itinerary.main.flatMap((s) => [s, ...(itinerary.groups.get(s.id) ?? []).flatMap((g) => g.stops)])
+  const stopOrder = new Map(stopsInOrder.map((s, i) => [s.id, i]))
+  const placeAttach = (places.data ?? []).map((p) => ({ ...p, ...effectiveAttachment(p, list, itinerary.pairs, legList) }))
+  const dayOfPlace = new Map<string, number>()
+  const placesByDay = placeDays(days, placeAttach, trip.start_date)
+  for (const [n, ids] of placesByDay) for (const id of ids) dayOfPlace.set(id, n)
+  const orderOf = (p: (typeof placeAttach)[number]) =>
+    !p.at ? Infinity : p.at.kind === 'stop' ? (stopOrder.get(p.at.stopId) ?? 0) * 2 : (stopOrder.get(p.at.fromId) ?? 0) * 2 + 1
+  const placeRows: PlaceRow[] = placeAttach
+    .map((p) => ({ ...p, day: dayOfPlace.get(p.id) ?? null }))
+    .sort((a, b) => (a.day ?? Infinity) - (b.day ?? Infinity) || orderOf(a) - orderOf(b) || a.name.localeCompare(b.name))
+  const placeById = new Map(placeRows.map((p) => [p.id, p]))
+  const selectedPlace = selectedPlaceId ? placeById.get(selectedPlaceId) : undefined
+  const placesOfDay = new Map([...placesByDay].map(([n, ids]) => [n, ids.flatMap((id) => placeById.get(id) ?? [])]))
   const dayPlan = selectedDay != null ? days.find((d) => d.number === selectedDay) : undefined
   const dayPaths = dayPlan
     ? dayPlan.pairs.map((p) => {
@@ -203,6 +230,16 @@ function Editor({ trip }: { trip: Trip }) {
 
   const selectedStop = selectedId ? stopById.get(selectedId) : undefined
 
+  /** Select a place, open its card in the plan and centre it on the map. */
+  function selectPlace(id: string, fromMap = false) {
+    setSelectedPlaceId(id)
+    setSelectedId(null)
+    setTab('places')
+    const p = placeById.get(id)
+    if (!fromMap && p && map) map.easeTo({ center: [p.lng, p.lat], zoom: Math.max(map.getZoom(), 11) })
+    setTimeout(() => document.getElementById(`place-${id}`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 50)
+  }
+
   const editLeg = legEdit ? legById.get(legEdit.legId) : undefined
   const editFrom = editLeg && stopById.get(editLeg.from_stop_id)
   const editTo = editLeg && stopById.get(editLeg.to_stop_id)
@@ -242,7 +279,34 @@ function Editor({ trip }: { trip: Trip }) {
     }
   }
 
-  const error = updateDayTrip.error ?? setLegRoute.error ?? addStop.error ?? updateStop.error ?? deleteStop.error ?? reorder.error ?? moveStop.error ?? createDayTrip.error ?? legs.error ?? dayTrips.error
+  /** Save a place of interest; without a name, the nearest address names it. */
+  async function addPlaceAt(lng: number, lat: number, from?: { name?: string; kind?: string; label?: string }) {
+    let name = from?.name || (from?.kind ? t(`poi.kind.${from.kind}`, { defaultValue: '' }) : '') || from?.label || ''
+    if (!name) {
+      name = `${lat.toFixed(4)}, ${lng.toFixed(4)}`
+      try {
+        const place = await reverseGeocode(lng, lat, i18n.resolvedLanguage ?? 'en')
+        if (place) name = place.name
+      } catch {
+        // Keep the coordinates; it can be renamed.
+      }
+    }
+    // Stored attachment only when it is a stop: roads change as the route changes, so those stay automatic.
+    const near = nearestAttachment({ lng, lat }, list, itinerary.pairs, legList)
+    const place = await addPlace.mutateAsync({
+      name,
+      category: categoryForKind(from?.kind),
+      lng,
+      lat,
+      stop_id: near?.kind === 'stop' ? near.stopId : null,
+    })
+    setSelectedPlaceId(place.id)
+    setSelectedId(null)
+    setTab('places')
+    return place
+  }
+
+  const error = addPlace.error ?? updatePlace.error ?? deletePlace.error ?? places.error ?? updateDayTrip.error ?? setLegRoute.error ?? addStop.error ?? updateStop.error ?? deleteStop.error ?? reorder.error ?? moveStop.error ?? createDayTrip.error ?? legs.error ?? dayTrips.error
 
   async function addFromMap(lng: number, lat: number) {
     let name = `${lat.toFixed(4)}, ${lng.toFixed(4)}`
@@ -300,7 +364,7 @@ function Editor({ trip }: { trip: Trip }) {
 
           <section className="space-y-2">
             <div className="flex items-center gap-1 border-b">
-              {(['days', 'stops'] as const).map((k) => (
+              {(['days', 'stops', 'places'] as const).map((k) => (
                 <button
                   key={k}
                   type="button"
@@ -308,10 +372,11 @@ function Editor({ trip }: { trip: Trip }) {
                   className={`-mb-px border-b-2 px-3 py-1.5 text-sm font-medium ${tab === k ? 'border-sky-700 text-sky-800' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
                 >
                   {t(`editor.tab.${k}`)}
+                  {k === 'places' && placeRows.length > 0 && <span className="ml-1 text-xs text-slate-400">{placeRows.length}</span>}
                 </button>
               ))}
             </div>
-            <p className="text-xs text-slate-500">{t('editor.addStopHint')}</p>
+            <p className="text-xs text-slate-500">{t(tab === 'places' ? 'places.addHint' : 'editor.addStopHint')}</p>
             {error && <p className="text-sm text-red-600">{error.message}</p>}
             {routing.pending > 0 && <p className="text-xs text-sky-700">{t('editor.routingCount', { count: routing.pending })}</p>}
             {routing.unconfigured && <p className="text-xs text-amber-700">{t('editor.routingUnconfigured')}</p>}
@@ -327,6 +392,26 @@ function Editor({ trip }: { trip: Trip }) {
                 onDayTripDay={(id, stayDay) => updateDayTrip.mutate({ id, stay_day: stayDay })}
                 onEditLeg={replay ? undefined : (leg) => editLegBetween(leg.from_stop_id, leg.to_stop_id)}
                 editingLegId={legEdit?.legId ?? null}
+                places={placesOfDay}
+                onPlaceClick={(id) => selectPlace(id)}
+              />
+            )}
+            {tab === 'places' && (
+              <PlaceList
+                places={placeRows}
+                stops={stopsInOrder}
+                pairs={itinerary.pairs}
+                legs={legList}
+                labels={itinerary.labels}
+                startDate={trip.start_date}
+                dayCount={days.length}
+                selectedId={selectedPlaceId}
+                onSelect={(id) => (id ? selectPlace(id) : setSelectedPlaceId(null))}
+                onUpdate={(patch) => updatePlace.mutate(patch)}
+                onDelete={(id) => {
+                  deletePlace.mutate(id)
+                  setSelectedPlaceId(null)
+                }}
               />
             )}
             {tab === 'stops' && (
@@ -366,7 +451,10 @@ function Editor({ trip }: { trip: Trip }) {
               },
             ]}
             selectedStopId={selectedId}
-            onStopClick={setSelectedId}
+            onStopClick={(id) => {
+              setSelectedId(id)
+              setSelectedPlaceId(null)
+            }}
             onMapClick={replay ? undefined : (lng, lat) => {
               setRoutePick(null)
               setTapPick(null)
@@ -374,6 +462,7 @@ function Editor({ trip }: { trip: Trip }) {
                 const draft = addDraftPoint(edit, [lng, lat])
                 if (draft) setLegEdit({ legId: edit.leg.id, draft })
               } else if (!edit && coarse) setTapPick({ lng, lat })
+              else if (!edit && tab === 'places') void addPlaceAt(lng, lat)
               else if (!edit) void addFromMap(lng, lat)
               // With the road editor open (no mode picked yet), a map click does nothing rather than add a stop.
             }}
@@ -407,6 +496,32 @@ function Editor({ trip }: { trip: Trip }) {
               </Source>
             )}
             {!replay && edit && <LegDraftLayer edit={edit} onChange={(draft) => setLegEdit({ legId: edit.leg.id, draft })} />}
+            {!replay &&
+              placeRows.map((p) => {
+                const selected = p.id === selectedPlaceId
+                return (
+                  <Marker
+                    key={p.id}
+                    longitude={p.lng}
+                    latitude={p.lat}
+                    draggable={selected && !coarse}
+                    onDragEnd={(e) => updatePlace.mutate({ id: p.id, lng: e.lngLat.lng, lat: e.lngLat.lat })}
+                    onClick={(e) => {
+                      e.originalEvent.stopPropagation()
+                      selectPlace(p.id, true)
+                    }}
+                  >
+                    <div
+                      title={p.name}
+                      className={`flex h-6 w-6 cursor-pointer items-center justify-center rounded-md border bg-surface text-sm leading-none shadow ${
+                        selected ? 'border-amber-400 ring-2 ring-amber-400' : 'border-slate-300'
+                      }`}
+                    >
+                      {PLACE_ICONS[placeCategory(p.category)]}
+                    </div>
+                  </Marker>
+                )
+              })}
             {!replay && !edit?.draft &&
               hits.map((h, i) => (
                 <Marker
@@ -447,6 +562,18 @@ function Editor({ trip }: { trip: Trip }) {
                       >
                         {t('leg.addStopHere')}
                       </button>
+                      <button
+                        type="button"
+                        disabled={addPlace.isPending}
+                        onClick={() => {
+                          const at = routePick
+                          setRoutePick(null)
+                          void addPlaceAt(at.lng, at.lat)
+                        }}
+                        className="rounded px-3 py-1.5 text-amber-800 ring-1 ring-amber-500 hover:bg-amber-50 disabled:opacity-50"
+                      >
+                        {t('places.addHere')}
+                      </button>
                     </div>
                   </div>
                 </Popup>
@@ -454,18 +581,32 @@ function Editor({ trip }: { trip: Trip }) {
             })()}
             {!replay && !edit && tapPick && (
               <Popup longitude={tapPick.lng} latitude={tapPick.lat} anchor="top" offset={8} closeOnClick={false} onClose={() => setTapPick(null)}>
-                <button
-                  type="button"
-                  disabled={addStop.isPending}
-                  onClick={() => {
-                    const at = tapPick
-                    setTapPick(null)
-                    void addFromMap(at.lng, at.lat)
-                  }}
-                  className="mr-4 rounded bg-sky-700 px-3 py-1.5 text-sm text-white disabled:opacity-50"
-                >
-                  {t('leg.addStopHere')}
-                </button>
+                <div className="mr-4 flex flex-col gap-1">
+                  <button
+                    type="button"
+                    disabled={addStop.isPending}
+                    onClick={() => {
+                      const at = tapPick
+                      setTapPick(null)
+                      void addFromMap(at.lng, at.lat)
+                    }}
+                    className="rounded bg-sky-700 px-3 py-1.5 text-sm text-white disabled:opacity-50"
+                  >
+                    {t('leg.addStopHere')}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={addPlace.isPending}
+                    onClick={() => {
+                      const at = tapPick
+                      setTapPick(null)
+                      void addPlaceAt(at.lng, at.lat)
+                    }}
+                    className="rounded px-3 py-1.5 text-sm text-amber-800 ring-1 ring-amber-500 disabled:opacity-50"
+                  >
+                    {t('places.addHere')}
+                  </button>
+                </div>
               </Popup>
             )}
             {!replay && coarse && selectedStop && !edit && !picked && !routePick && !tapPick && (
@@ -475,6 +616,19 @@ function Editor({ trip }: { trip: Trip }) {
                     {itinerary.labels.get(selectedStop.id)} · {selectedStop.name}
                   </p>
                   {selectedStop.nights > 0 && <p className="text-xs text-slate-500">{t('trips.nightsCount', { count: selectedStop.nights })}</p>}
+                  <button type="button" onClick={() => setMobileView('plan')} className="text-sky-700 underline">
+                    {t('editor.showInPlan')}
+                  </button>
+                </div>
+              </Popup>
+            )}
+            {!replay && coarse && selectedPlace && !edit && !picked && !routePick && !tapPick && (
+              <Popup longitude={selectedPlace.lng} latitude={selectedPlace.lat} anchor="top" offset={14} closeOnClick={false} onClose={() => setSelectedPlaceId(null)}>
+                <div className="space-y-1 pr-4 text-sm">
+                  <p className="font-medium">
+                    {PLACE_ICONS[placeCategory(selectedPlace.category)]} {selectedPlace.name}
+                  </p>
+                  {selectedPlace.notes && <p className="text-xs text-slate-600">{selectedPlace.notes}</p>}
                   <button type="button" onClick={() => setMobileView('plan')} className="text-sky-700 underline">
                     {t('editor.showInPlan')}
                   </button>
@@ -511,6 +665,23 @@ function Editor({ trip }: { trip: Trip }) {
                         {t('search.addDayTrip', { label: itinerary.labels.get(nearestBase.stop.id), name: nearestBase.stop.name })}
                       </button>
                     )}
+                    <button
+                      type="button"
+                      disabled={addPlace.isPending}
+                      onClick={() => {
+                        const hit = picked
+                        setPicked(null)
+                        void addPlaceAt(hit.lng, hit.lat, { name: hit.name, kind: hit.kind, label: hit.label }).then(() => {
+                          if (hit.byName) {
+                            setHits([])
+                            setSearchKey((k) => k + 1)
+                          }
+                        })
+                      }}
+                      className="rounded px-3 py-1.5 text-amber-800 ring-1 ring-amber-500 hover:bg-amber-50 disabled:opacity-50"
+                    >
+                      {PLACE_ICONS[categoryForKind(picked.kind)]} {t('places.save')}
+                    </button>
                   </div>
                 </div>
               </Popup>

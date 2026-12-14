@@ -108,7 +108,8 @@
     "addStopHint": "Buscá arriba del mapa, o hacé clic en el mapa, para agregar una parada. Arrastrá ⠿ para reordenar.",
     "tab": {
       "days": "Días",
-      "stops": "Paradas"
+      "stops": "Paradas",
+      "places": "Lugares"
     },
     "view": {
       "map": "Mapa",
@@ -199,6 +200,36 @@
       "winery": "Bodega",
       "zoo": "Zoológico",
       "theme_park": "Parque temático"
+    }
+  },
+  "places": {
+    "empty": "Todavía no hay lugares. Guardá los que quieras recordar: un mirador, un buen almuerzo, una carga de nafta.",
+    "addHint": "Hacé clic en el mapa, en una ruta o en un resultado de búsqueda para guardar un lugar. Arrastrá el pin seleccionado para moverlo.",
+    "addHere": "Guardar un lugar acá",
+    "save": "Guardar como lugar",
+    "remove": "Quitar lugar",
+    "category": "Categoría",
+    "attachedTo": "Parte de",
+    "auto": "Parada o ruta más cercana",
+    "autoIs": "Más cercano: {{where}}",
+    "stops": "Paradas",
+    "roads": "Rutas",
+    "atStop": "en {{label}} {{name}}",
+    "onRoad": "en la ruta {{from}} → {{to}}",
+    "day": "Día",
+    "dayAuto": "Día de su parada o ruta",
+    "dragHint": "Arrastrá el pin en el mapa para moverlo.",
+    "cat": {
+      "sights": "Para ver",
+      "nature": "Naturaleza",
+      "beach": "Playa",
+      "food": "Comida",
+      "cafe": "Café",
+      "fuel": "Nafta",
+      "lodging": "Alojamiento",
+      "camping": "Camping",
+      "groceries": "Almacén",
+      "other": "Otro"
     }
   },
   "leg": {

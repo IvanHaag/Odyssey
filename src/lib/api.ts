@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from './supabase'
-import type { DayTrip, Group, Leg, NewStop, Stop, Trip, TripWithStops } from './types'
+import type { DayTrip, Group, Leg, NewPlace, NewStop, Place, Stop, Trip, TripWithStops } from './types'
 
 const STOP_COLUMNS = 'id, trip_id, position, name, place_label, lng, lat, kind, nights, notes, day_trip_id'
 const DAY_TRIP_COLUMNS = 'id, trip_id, base_stop_id, position, title, day, notes, stay_day'
+const PLACE_COLUMNS = 'id, trip_id, name, category, lng, lat, notes, stop_id, leg_id, visited_at'
 export const LEG_COLUMNS = 'id, trip_id, from_stop_id, to_stop_id, route_mode, path, distance_m, duration_s, provider, computed_at, error, via'
 
 function check<T>({ data, error }: { data: T | null; error: { message: string } | null }): T {
@@ -18,6 +19,7 @@ export const keys = {
   stops: (tripId: string) => ['stops', tripId] as const,
   legs: (tripId: string) => ['legs', tripId] as const,
   dayTrips: (tripId: string) => ['dayTrips', tripId] as const,
+  places: (tripId: string) => ['places', tripId] as const,
 }
 
 export function useGroups() {
@@ -238,5 +240,50 @@ export function useUpdateDayTrip(tripId: string) {
       qc.setQueryData<DayTrip[]>(keys.dayTrips(tripId), (old) => old?.map((d) => (d.id === id ? { ...d, ...patch } : d)))
     },
     onSettled: () => void qc.invalidateQueries({ queryKey: keys.dayTrips(tripId) }),
+  })
+}
+
+export function usePlaces(tripId: string) {
+  return useQuery({
+    queryKey: keys.places(tripId),
+    queryFn: async () => check<Place[]>(await supabase.from('pois').select(PLACE_COLUMNS).eq('trip_id', tripId).order('name')),
+  })
+}
+
+export function useAddPlace(tripId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (place: NewPlace) =>
+      check<Place>(await supabase.from('pois').insert({ ...place, trip_id: tripId }).select(PLACE_COLUMNS).single()),
+    onSuccess: (place) => qc.setQueryData<Place[]>(keys.places(tripId), (old) => [...(old ?? []), place]),
+  })
+}
+
+export function useUpdatePlace(tripId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, ...patch }: Partial<Omit<Place, 'trip_id'>> & { id: string }) =>
+      check<Place>(await supabase.from('pois').update(patch).eq('id', id).select(PLACE_COLUMNS).single()),
+    // Optimistic, so dragging a pin or picking a category shows at once.
+    onMutate: async ({ id, ...patch }) => {
+      await qc.cancelQueries({ queryKey: keys.places(tripId) })
+      const previous = qc.getQueryData<Place[]>(keys.places(tripId))
+      qc.setQueryData<Place[]>(keys.places(tripId), (old) => old?.map((p) => (p.id === id ? { ...p, ...patch } : p)))
+      return { previous }
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.previous) qc.setQueryData(keys.places(tripId), ctx.previous)
+    },
+    onSettled: () => void qc.invalidateQueries({ queryKey: keys.places(tripId) }),
+  })
+}
+
+export function useDeletePlace(tripId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (id: string) => {
+      check(await supabase.from('pois').delete().eq('id', id))
+    },
+    onSuccess: (_d, id) => qc.setQueryData<Place[]>(keys.places(tripId), (old) => old?.filter((p) => p.id !== id)),
   })
 }

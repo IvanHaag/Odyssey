@@ -2,7 +2,8 @@ import { useTranslation } from 'react-i18next'
 import type { DayPlan } from '../lib/days'
 import { formatDuration, formatKm } from '../lib/format'
 import { pairKey } from '../lib/itinerary'
-import type { Leg } from '../lib/types'
+import { PLACE_ICONS, placeCategory } from '../lib/places'
+import type { Leg, Place } from '../lib/types'
 
 type Props = {
   days: DayPlan[]
@@ -15,6 +16,9 @@ type Props = {
   /** Change the road taken on one of the day's legs. */
   onEditLeg?: (leg: Leg) => void
   editingLegId?: string | null
+  /** Places of interest per day number. */
+  places?: Map<number, Pick<Place, 'id' | 'name' | 'category'>[]>
+  onPlaceClick?: (id: string) => void
 }
 
 /** Distance and driving time over a day's legs; `missing` counts legs without a route yet. */
@@ -46,7 +50,7 @@ function Badge({ label, dayTrip }: { label: string; dayTrip?: boolean }) {
   )
 }
 
-export function DayList({ days, legs, labels, selectedDay, onSelectDay, onNights, onDayTripDay, onEditLeg, editingLegId }: Props) {
+export function DayList({ days, legs, labels, selectedDay, onSelectDay, onNights, onDayTripDay, onEditLeg, editingLegId, places, onPlaceClick }: Props) {
   const { t, i18n } = useTranslation()
   const lang = i18n.resolvedLanguage
   const dateFmt = new Intl.DateTimeFormat(lang, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
@@ -134,6 +138,22 @@ export function DayList({ days, legs, labels, selectedDay, onSelectDay, onNights
                 </p>
               </div>
             ))}
+
+            {(places?.get(day.number)?.length ?? 0) > 0 && (
+              <p className="mt-1.5 flex flex-wrap gap-1" onClick={(e) => e.stopPropagation()}>
+                {places!.get(day.number)!.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => onPlaceClick?.(p.id)}
+                    className="inline-flex max-w-full items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs text-amber-900 hover:border-amber-400"
+                  >
+                    <span aria-hidden>{PLACE_ICONS[placeCategory(p.category)]}</span>
+                    <span className="truncate">{p.name}</span>
+                  </button>
+                ))}
+              </p>
+            )}
 
             {selected && onEditLeg && day.pairs.length > 0 && (
               <div className="mt-2 border-t pt-2" onClick={(e) => e.stopPropagation()}>

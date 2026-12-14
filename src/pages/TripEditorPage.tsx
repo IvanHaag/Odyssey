@@ -31,6 +31,7 @@ import {
   useLegs,
   useReorderStops,
   useSetLegRoute,
+  useSetLegTransport,
   useStops,
   useTrip,
   useUpdateStop,
@@ -98,6 +99,7 @@ function Editor({ trip }: { trip: Trip }) {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [fitKey] = useState('initial')
   const setLegRoute = useSetLegRoute(trip.id)
+  const setLegTransport = useSetLegTransport(trip.id)
   const [map, setMap] = useState<MlMap | null>(null)
   const [hits, setHits] = useState<SearchHit[]>([])
   const [picked, setPicked] = useState<SearchHit | null>(null)
@@ -711,9 +713,13 @@ function Editor({ trip }: { trip: Trip }) {
             <div className="pointer-events-none absolute bottom-8 left-1/2 z-10 -translate-x-1/2">
               <LegRoutePanel
                 edit={edit}
-                saving={setLegRoute.isPending}
+                saving={setLegRoute.isPending || setLegTransport.isPending}
                 onChange={(draft) => setLegEdit({ legId: edit.leg.id, draft })}
                 onSave={(mode) => setLegRoute.mutate(legPatch(edit, mode), { onSuccess: () => setLegEdit(null) })}
+                onTransport={(transport) => {
+                  setLegEdit({ legId: edit.leg.id, draft: null })
+                  setLegTransport.mutate({ leg: edit.leg, transport })
+                }}
                 onClose={() => setLegEdit(null)}
               />
             </div>

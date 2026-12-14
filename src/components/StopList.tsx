@@ -19,6 +19,7 @@ import { useTranslation } from 'react-i18next'
 import { formatDuration, formatKm } from '../lib/format'
 import { haversineKm } from '../lib/geo'
 import { buildItinerary, pairKey } from '../lib/itinerary'
+import { TransportIcon } from './LegRouteEditor'
 import type { DayTrip, Leg, Stop } from '../lib/types'
 
 type Props = {
@@ -285,6 +286,7 @@ function LegInfo({
   return (
     <div className={`group/leg flex items-baseline gap-2 rounded px-3 text-[11px] text-slate-500 ${editing ? 'bg-amber-100' : ''}`}>
       <span className="min-w-0">
+      {leg && leg.transport !== 'car' && <TransportIcon transport={leg.transport} className="mr-1 h-4 w-4 align-[-3px] text-[10px]" />}
       {leg?.distance_m != null ? (
         <>
           {prefix} {formatKm(leg.distance_m, i18n.resolvedLanguage)} · {leg.provider === 'ors-approx' ? '≈' : ''}{formatDuration(leg.duration_s ?? 0)}

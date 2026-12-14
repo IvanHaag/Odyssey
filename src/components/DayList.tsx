@@ -3,6 +3,7 @@ import type { DayPlan } from '../lib/days'
 import { formatDuration, formatKm } from '../lib/format'
 import { pairKey } from '../lib/itinerary'
 import { PLACE_ICONS, placeCategory } from '../lib/places'
+import { TransportIcon } from './LegRouteEditor'
 import type { Leg, Place } from '../lib/types'
 
 type Props = {
@@ -167,6 +168,7 @@ export function DayList({ days, legs, labels, selectedDay, onSelectDay, onNights
                         <Badge label={labels.get(p.from.id) ?? ''} dayTrip={p.kind === 'day' && Boolean(p.from.day_trip_id)} />
                         <span className="text-slate-400">→</span>
                         <Badge label={labels.get(p.to.id) ?? ''} dayTrip={p.kind === 'day' && Boolean(p.to.day_trip_id)} />
+                        {leg && leg.transport !== 'car' && <TransportIcon transport={leg.transport} className="h-4 w-4 text-[10px]" />}
                         <span className="text-slate-500">{leg?.distance_m != null ? formatKm(leg.distance_m, lang) : '…'}</span>
                         {leg && leg.route_mode !== 'fastest' && (
                           <span className="rounded bg-slate-200 px-1 text-[10px] text-slate-700">{t(`leg.badge.${leg.route_mode}`, { count: leg.via?.length ?? 0 })}</span>

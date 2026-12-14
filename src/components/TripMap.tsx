@@ -16,7 +16,7 @@ export type MapStop = {
   dayTrip?: boolean
 }
 export type MapPair = { fromId: string; toId: string; kind: 'main' | 'day' }
-export type MapLeg = { from_stop_id: string; to_stop_id: string; path: { coordinates: number[][] } | null }
+export type MapLeg = { from_stop_id: string; to_stop_id: string; path: { coordinates: number[][] } | null; transport?: string }
 /** A place the base map shows (icon or label), e.g. a dock, a viewpoint, a campsite. */
 export type MapPlace = { name: string; kind: string; lng: number; lat: number }
 /** A click on one of the trip's own roads. */
@@ -69,11 +69,13 @@ export function TripMap({ trips, selectedStopId, onStopClick, onMapClick, onPlac
           const from = stopById.get(p.fromId)
           const to = stopById.get(p.toId)
           if (!from || !to) return []
-          const path = legByPair.get(`${p.fromId}>${p.toId}`)?.path
+          const leg = legByPair.get(`${p.fromId}>${p.toId}`)
+          const path = leg?.path
           return [
             {
               type: 'Feature' as const,
-              properties: { color: t.color ?? DEFAULT_COLOR, routed: Boolean(path), kind: p.kind, fromId: p.fromId, toId: p.toId },
+              // A flight is drawn dashed, like the straight lines: it isn't a road.
+              properties: { color: t.color ?? DEFAULT_COLOR, routed: Boolean(path) && leg?.transport !== 'plane', kind: p.kind, fromId: p.fromId, toId: p.toId },
               geometry: {
                 type: 'LineString' as const,
                 coordinates: path?.coordinates ?? [[from.lng, from.lat], [to.lng, to.lat]],

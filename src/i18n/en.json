@@ -246,7 +246,8 @@
       "no_highways": "No highways",
       "custom": "Via points",
       "drawn": "Draw it",
-      "imported": "Imported"
+      "imported": "Imported",
+      "auto": "Automatic"
     },
     "badge": {
       "no_highways": "no highways",
@@ -267,7 +268,24 @@
     "editRoad": "Change the road taken",
     "addStopHere": "Add a stop here",
     "roads": "Roads",
-    "edit": "Edit road"
+    "edit": "Edit road",
+    "transportLabel": "How you travelled",
+    "transport": {
+      "car": "Car",
+      "bus": "Bus",
+      "plane": "Plane",
+      "motorcycle": "Motorcycle",
+      "bike": "Bike",
+      "boat": "Boat",
+      "train": "Train"
+    },
+    "aboutTransport": {
+      "bus": "The quickest road route; the time is a little longer than by car.",
+      "bike": "The best route by bike: cycle paths and quiet roads.",
+      "train": "Along the railways, from the nearest station. Choose \"Draw it\" if the line taken differs.",
+      "boat": "On the ferry line between the two ports, or a crossing curve when no ferry is known. Choose \"Draw it\" for a different course.",
+      "plane": "A straight flight, drawn as an arc; the time is estimated at 800 km/h plus half an hour."
+    }
   },
   "days": {
     "day": "Day {{n}}",

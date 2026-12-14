@@ -4,6 +4,7 @@ import { keys, LEG_COLUMNS } from './api'
 import { fetchRoute, NoRoute, RoutingNotConfigured } from './route'
 import { supabase } from './supabase'
 import { buildItinerary, pairKey } from './itinerary'
+import { localRoute } from './transport'
 import type { DayTrip, Leg, Stop } from './types'
 
 /** Modes the app computes itself. Other modes (custom, drawn, imported: M4/M7) are never replaced automatically. */
@@ -45,7 +46,7 @@ export function useLegSync(
     const { pairs: wanted } = buildItinerary(stops, dayTrips)
     const signature =
       wanted.map((p) => `${p.from.id}@${p.from.lng},${p.from.lat}>${p.to.id}@${p.to.lng},${p.to.lat}`).join('|') +
-      '#' + legs.filter(needsRoute).map((l) => `${l.id}:${l.route_mode}:${JSON.stringify(l.via)}`).join('|')
+      '#' + legs.filter(needsRoute).map((l) => `${l.id}:${l.transport}:${l.route_mode}:${JSON.stringify(l.via)}`).join('|')
     if (blockedFor.current === signature) return
     blockedFor.current = null
 
@@ -72,14 +73,21 @@ export function useLegSync(
         let left = missing.length
         for (const { from, to, leg } of missing) {
           const mode = leg?.route_mode ?? 'fastest'
+          const transport = leg?.transport ?? 'car'
+          const a: [number, number] = [from.lng, from.lat]
+          const b: [number, number] = [to.lng, to.lat]
           let row: Partial<Leg> & { trip_id: string; from_stop_id: string; to_stop_id: string }
           try {
-            const route = await fetchRoute(
-              [from.lng, from.lat],
-              [to.lng, to.lat],
-              mode === 'no_highways' ? 'no_highways' : 'fastest',
-              mode === 'custom' ? (leg?.via ?? []) : [],
-            )
+            const route =
+              transport === 'plane'
+                ? localRoute('plane', a, b)
+                : await fetchRoute(a, b, mode === 'no_highways' ? 'no_highways' : 'fastest', mode === 'custom' ? (leg?.via ?? []) : [], transport).catch(
+                    (err) => {
+                      // No ferry line between the two: a boat still gets a crossing, drawn as a curve.
+                      if (transport === 'boat' && err instanceof NoRoute) return localRoute('boat', a, b)
+                      throw err
+                    },
+                  )
             row = {
               trip_id: tripId,
               from_stop_id: from.id,
@@ -101,7 +109,7 @@ export function useLegSync(
               to_stop_id: to.id,
               route_mode: mode,
               path: null,
-              provider: 'ors',
+              provider: transport === 'train' ? 'rail' : 'ors',
               computed_at: new Date().toISOString(),
               error: err.message,
             }

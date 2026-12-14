@@ -1,6 +1,7 @@
 import type { DayPlan } from './days'
 import { haversineKm, simplifyLine } from './geo'
 import { pairKey } from './itinerary'
+import type { Transport } from './types'
 
 /** Seconds a day takes in the replay at normal speed (days without driving go faster). */
 export const REPLAY_SECONDS_PER_DAY = 12
@@ -10,12 +11,20 @@ export const FREE_DAY_SHARE = 0.35
 const LEAD = 0.08
 const HOLD = 0.12
 
-type LegLike = { from_stop_id: string; to_stop_id: string; distance_m: number | null; path: { coordinates: number[][] } | null }
+type LegLike = {
+  from_stop_id: string
+  to_stop_id: string
+  distance_m: number | null
+  path: { coordinates: number[][] } | null
+  transport?: Transport
+}
 
 export type ReplaySegment = {
   fromId: string
   toId: string
   kind: 'main' | 'day'
+  /** How the leg was travelled: the icon that moves along it. */
+  transport: Transport
   coords: number[][]
   /** Cumulative geometric length along `coords`, in km (same length as coords). */
   cum: number[]
@@ -62,7 +71,7 @@ export function buildReplay(days: DayPlan[], legs: LegLike[]): Replay {
       for (let i = 1; i < coords.length; i++)
         cum.push(cum[i - 1] + haversineKm({ lng: coords[i - 1][0], lat: coords[i - 1][1] }, { lng: coords[i][0], lat: coords[i][1] }))
       const km = leg?.distance_m != null ? leg.distance_m / 1000 : cum[cum.length - 1]
-      own.push({ fromId: p.from.id, toId: p.to.id, kind: p.kind, coords, cum, km, kmBefore: odometer, t0: 0, t1: 0 })
+      own.push({ fromId: p.from.id, toId: p.to.id, kind: p.kind, transport: leg?.transport ?? 'car', coords, cum, km, kmBefore: odometer, t0: 0, t1: 0 })
       odometer += km
     }
     // Time within the day is shared by distance, so the "car" keeps one speed all day.
@@ -88,7 +97,7 @@ export type ReplayFrame = {
   /** Segments drawn in full (trip-wide count, from the first). */
   doneCount: number
   /** The segment being drawn, cut at the current position. */
-  head: { coords: number[][]; kind: 'main' | 'day' } | null
+  head: { coords: number[][]; kind: 'main' | 'day'; transport: Transport; bearing: number } | null
   /** Where the trace is now. */
   point: [number, number] | null
   odometerKm: number
@@ -126,6 +135,16 @@ function pointAlong(seg: ReplaySegment, km: number): [number, number] {
   const a = coords[lo]
   const b = coords[lo + 1]
   return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]
+}
+
+/** Direction of travel `km` along a segment, in degrees clockwise from north. */
+function bearingAt(seg: ReplaySegment, km: number) {
+  const { coords, cum } = seg
+  if (coords.length < 2) return 0
+  const lo = Math.min(vertexBefore(cum, Math.max(0, km)), coords.length - 2)
+  const [a, b] = [coords[lo], coords[lo + 1]]
+  const k = Math.cos((a[1] * Math.PI) / 180)
+  return (Math.atan2((b[0] - a[0]) * k, b[1] - a[1]) * 180) / Math.PI
 }
 
 /** Where the trace is when `draw` (0..1) of the day is drawn. */
@@ -202,7 +221,7 @@ export function replayFrame(replay: Replay, position: number): ReplayFrame {
     if (draw > s.t0) {
       const f = (draw - s.t0) / (s.t1 - s.t0 || 1)
       const cut = cutAt(s, f * s.cum[s.cum.length - 1])
-      head = { coords: cut.coords, kind: s.kind }
+      head = { coords: cut.coords, kind: s.kind, transport: s.transport, bearing: bearingAt(s, f * s.cum[s.cum.length - 1]) }
       point = cut.point
       odometerKm = s.kmBefore + f * s.km
       reached.add(s.fromId)

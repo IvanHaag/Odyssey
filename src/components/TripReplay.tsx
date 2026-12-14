@@ -2,9 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { Layer, Marker, Source, useMap } from 'react-map-gl/maplibre'
-import { LngLat } from 'maplibre-gl'
+import { LngLat, type Map as MaplibreMap } from 'maplibre-gl'
 import { bounds } from '../lib/geo'
 import { dayDuration, dayLineKm, dayPointAt, REPLAY_SECONDS_PER_DAY, replayFrame, type Replay } from '../lib/replay'
+import { TRANSPORT_EMOJI, TRANSPORTS } from '../lib/transport'
+import type { Transport } from '../lib/types'
 
 export type ReplayStop = { id: string; lng: number; lat: number; name: string; label: string; nights: number; dayTrip: boolean }
 
@@ -60,6 +62,52 @@ function clampToSafe(map: MlMap, cx: number, cy: number, zoom: number, px: numbe
 const SPEEDS = [5, 8, 10, 12, 15, 20, 30]
 /** Zoom at the start and end of each day (closer if the whole day already fits closer). */
 const CLOSE_ZOOM = 11
+/** Size of the round transport icon, in CSS px. */
+const ICON_PX = 34
+const ICON_PREFIX = 'transport-'
+
+/** A round icon with the transport's emoji, drawn on a canvas (map fonts have no colour emoji). */
+function transportIcon(transport: Transport) {
+  const ratio = 2
+  const size = ICON_PX * ratio
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = size
+  const ctx = canvas.getContext('2d')!
+  const r = size / 2
+  ctx.beginPath()
+  ctx.arc(r, r, r - 3 * ratio, 0, Math.PI * 2)
+  ctx.fillStyle = '#ffffff'
+  ctx.fill()
+  ctx.lineWidth = 2.5 * ratio
+  ctx.strokeStyle = '#f59e0b'
+  ctx.stroke()
+  ctx.font = `${Math.round(size * 0.5)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  // Emoji sit a little high on their baseline.
+  ctx.fillText(TRANSPORT_EMOJI[transport], r, r + size * 0.04)
+  return { image: ctx.getImageData(0, 0, size, size), pixelRatio: ratio }
+}
+
+/** Adds the transport icons to the map's style (again after a light / dark switch, which drops them). */
+function useTransportIcons(map: MaplibreMap | undefined) {
+  useEffect(() => {
+    if (!map) return
+    const add = (id: string) => {
+      const transport = id.slice(ICON_PREFIX.length) as Transport
+      if (!TRANSPORTS.includes(transport) || map.hasImage(id)) return
+      const { image, pixelRatio } = transportIcon(transport)
+      map.addImage(id, image, { pixelRatio })
+    }
+    const onMissing = (e: { id: string }) => add(e.id)
+    for (const t of TRANSPORTS) add(ICON_PREFIX + t)
+    map.on('styleimagemissing', onMissing)
+    return () => {
+      map.off('styleimagemissing', onMissing)
+    }
+  }, [map])
+}
+
 const MAIN = '#0369a1'
 const DAY = '#0d9488'
 
@@ -70,6 +118,7 @@ const DAY = '#0d9488'
 export function TripReplay({ replay, stops, controlsHost, onDay, onClose }: Props) {
   const { t, i18n } = useTranslation()
   const { current: map } = useMap()
+  useTransportIcons(map?.getMap())
   const n = replay.days.length
   const [position, setPosition] = useState(0)
   const [playing, setPlaying] = useState(true)
@@ -202,7 +251,7 @@ export function TripReplay({ replay, stops, controlsHost, onDay, onClose }: Prop
     }),
     [replay, f.doneCount],
   )
-  // The car travels in the same source as the line it draws. A GeoJSON update is processed off the main
+  // The vehicle travels in the same source as the line it draws. A GeoJSON update is processed off the main
   // thread and can take a few frames on a phone; a separate HTML marker moved instantly and the line
   // trailed behind it. In one source, both are always drawn from the same frame.
   const head = {
@@ -212,7 +261,18 @@ export function TripReplay({ replay, stops, controlsHost, onDay, onClose }: Prop
         ? [{ type: 'Feature' as const, properties: { kind: f.head.kind }, geometry: { type: 'LineString' as const, coordinates: f.head.coords } }]
         : []),
       ...(f.point && !f.ended && f.head
-        ? [{ type: 'Feature' as const, properties: { kind: 'car' }, geometry: { type: 'Point' as const, coordinates: f.point } }]
+        ? [
+            {
+              type: 'Feature' as const,
+              properties: {
+                kind: 'vehicle',
+                icon: ICON_PREFIX + f.head.transport,
+                // The plane emoji points north-east: turn it to the direction of flight. Others stay upright.
+                rotate: f.head.transport === 'plane' ? f.head.bearing - 45 : 0,
+              },
+              geometry: { type: 'Point' as const, coordinates: f.point },
+            },
+          ]
         : []),
     ],
   }
@@ -340,13 +400,19 @@ export function TripReplay({ replay, stops, controlsHost, onDay, onClose }: Prop
           id="replay-car-halo"
           type="circle"
           filter={['==', ['geometry-type'], 'Point']}
-          paint={{ 'circle-color': '#fbbf24', 'circle-radius': 8 + 10 * pulse, 'circle-opacity': 0.6 * (1 - pulse), 'circle-pitch-alignment': 'map' }}
+          paint={{ 'circle-color': '#fbbf24', 'circle-radius': ICON_PX / 2 + 10 * pulse, 'circle-opacity': 0.6 * (1 - pulse), 'circle-pitch-alignment': 'map' }}
         />
         <Layer
           id="replay-car"
-          type="circle"
+          type="symbol"
           filter={['==', ['geometry-type'], 'Point']}
-          paint={{ 'circle-color': '#f59e0b', 'circle-radius': 8, 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2 }}
+          layout={{
+            'icon-image': ['get', 'icon'],
+            'icon-rotate': ['get', 'rotate'],
+            'icon-rotation-alignment': 'map',
+            'icon-allow-overlap': true,
+            'icon-ignore-placement': true,
+          }}
         />
       </Source>
       {stops

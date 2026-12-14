@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from './supabase'
-import type { DayTrip, Group, Leg, NewPlace, NewStop, Place, Stop, Trip, TripWithStops } from './types'
+import { modesFor } from './transport'
+import type { DayTrip, Group, Leg, NewPlace, NewStop, Place, Stop, Transport, Trip, TripWithStops } from './types'
 
 const STOP_COLUMNS = 'id, trip_id, position, name, place_label, lng, lat, kind, nights, notes, day_trip_id'
 const DAY_TRIP_COLUMNS = 'id, trip_id, base_stop_id, position, title, day, notes, stay_day'
 const PLACE_COLUMNS = 'id, trip_id, name, category, lng, lat, notes, stop_id, leg_id, visited_at'
-export const LEG_COLUMNS = 'id, trip_id, from_stop_id, to_stop_id, route_mode, path, distance_m, duration_s, provider, computed_at, error, via'
+export const LEG_COLUMNS = 'id, trip_id, from_stop_id, to_stop_id, route_mode, path, distance_m, duration_s, provider, computed_at, error, via, transport'
 
 function check<T>({ data, error }: { data: T | null; error: { message: string } | null }): T {
   if (error) throw new Error(error.message)
@@ -36,7 +37,7 @@ export function useTrips() {
       check<TripWithStops[]>(
         await supabase
           .from('trips')
-          .select('*, stops(id, position, lng, lat, nights, day_trip_id), day_trips(id, base_stop_id, position), legs(id, from_stop_id, to_stop_id, path, distance_m, duration_s)')
+          .select('*, stops(id, position, lng, lat, nights, day_trip_id), day_trips(id, base_stop_id, position), legs(id, from_stop_id, to_stop_id, path, distance_m, duration_s, transport)')
           .order('start_date', { ascending: false, nullsFirst: true })
           .order('created_at', { ascending: false }),
       ).map((t) => ({ ...t, stops: [...t.stops].sort((a, b) => a.position - b.position) })),
@@ -179,6 +180,29 @@ export function useSetLegRoute(tripId: string) {
           ? { ...patch, via: null, provider: 'drawn', computed_at: new Date().toISOString(), error: null }
           : { route_mode: patch.route_mode, via: patch.via ?? null, path: null, distance_m: null, duration_s: null, provider: null, computed_at: null, error: null }
       check(await supabase.from('legs').update(row).eq('id', id))
+    },
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: keys.legs(tripId) })
+      void qc.invalidateQueries({ queryKey: keys.trips })
+    },
+  })
+}
+
+/**
+ * Change how a leg was travelled. A drawn or imported line is kept (only the icon changes); otherwise the
+ * route is cleared so the leg sync works it out again for the new transport, with the route mode reset to
+ * automatic when the old one doesn't apply (e.g. "no highways" on a train).
+ */
+export function useSetLegTransport(tripId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ leg, transport }: { leg: Leg; transport: Transport }) => {
+      const keep = leg.route_mode === 'drawn' || leg.route_mode === 'imported'
+      const route_mode = keep || modesFor(transport).includes(leg.route_mode) ? leg.route_mode : 'fastest'
+      const row = keep
+        ? { transport }
+        : { transport, route_mode, via: route_mode === 'custom' ? leg.via : null, path: null, distance_m: null, duration_s: null, provider: null, computed_at: null, error: null }
+      check(await supabase.from('legs').update(row).eq('id', leg.id))
     },
     onSettled: () => {
       void qc.invalidateQueries({ queryKey: keys.legs(tripId) })

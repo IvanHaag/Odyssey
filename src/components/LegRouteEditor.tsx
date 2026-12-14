@@ -2,26 +2,43 @@ import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Layer, Marker, Source } from 'react-map-gl/maplibre'
 import { startDraft, type LegDraft, type LegEdit } from '../lib/legEdit'
-import type { RouteMode } from '../lib/types'
+import { modesFor, onRoads, TRANSPORT_EMOJI, TRANSPORTS } from '../lib/transport'
+import type { RouteMode, Transport } from '../lib/types'
 
-const MODES: RouteMode[] = ['fastest', 'no_highways', 'custom', 'drawn']
+/** Round button with the transport's emoji (also used, smaller, in lists). */
+export function TransportIcon({ transport, className = 'h-6 w-6 text-sm' }: { transport: Transport; className?: string }) {
+  const { t } = useTranslation()
+  return (
+    <span title={t(`leg.transport.${transport}`)} className={`inline-flex shrink-0 items-center justify-center rounded-full bg-surface ring-1 ring-slate-300 ${className}`}>
+      <span aria-hidden>{TRANSPORT_EMOJI[transport]}</span>
+    </span>
+  )
+}
 
 export function LegRoutePanel({
   edit,
   saving,
   onChange,
   onSave,
+  onTransport,
   onClose,
 }: {
   edit: LegEdit
   saving: boolean
   onChange: (draft: LegDraft | null) => void
   onSave: (mode: RouteMode) => void
+  onTransport: (transport: Transport) => void
   onClose: () => void
 }) {
   const { t } = useTranslation()
   const { leg, draft } = edit
   const active = draft?.mode ?? leg.route_mode
+  const transport = leg.transport
+  const modes = modesFor(transport)
+  const about =
+    leg.route_mode === 'fastest' && transport !== 'car' && transport !== 'motorcycle'
+      ? t(`leg.aboutTransport.${transport}`)
+      : t(`leg.about.${leg.route_mode}`)
 
   return (
     <div className="pointer-events-auto w-[min(26rem,calc(100vw-1.5rem))] space-y-2 rounded-lg bg-surface p-3 text-sm shadow-lg ring-1 ring-slate-200">
@@ -31,8 +48,27 @@ export function LegRoutePanel({
           ×
         </button>
       </div>
-      <div className="grid grid-cols-4 gap-1">
-        {MODES.map((mode) => (
+      <div className="flex justify-between gap-1" role="radiogroup" aria-label={t('leg.transportLabel')}>
+        {TRANSPORTS.map((tr) => (
+          <button
+            key={tr}
+            type="button"
+            role="radio"
+            aria-checked={tr === transport}
+            aria-label={t(`leg.transport.${tr}`)}
+            title={t(`leg.transport.${tr}`)}
+            disabled={saving}
+            onClick={() => tr !== transport && onTransport(tr)}
+            className={`flex h-10 w-10 items-center justify-center rounded-full text-xl transition disabled:opacity-50 ${
+              tr === transport ? 'bg-sky-100 ring-2 ring-sky-700' : 'bg-surface ring-1 ring-slate-300 hover:bg-slate-50'
+            }`}
+          >
+            <span aria-hidden>{TRANSPORT_EMOJI[tr]}</span>
+          </button>
+        ))}
+      </div>
+      <div className={`grid gap-1 ${modes.length === 4 ? 'grid-cols-4' : modes.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
+        {modes.map((mode) => (
           <button
             key={mode}
             type="button"
@@ -45,7 +81,7 @@ export function LegRoutePanel({
               active === mode ? 'bg-sky-700 text-white ring-sky-700' : 'bg-surface text-slate-700 ring-slate-300 hover:bg-slate-50'
             }`}
           >
-            {t(`leg.mode.${mode}`)}
+            {mode === 'fastest' && !onRoads(transport) ? t('leg.mode.auto') : t(`leg.mode.${mode}`)}
           </button>
         ))}
       </div>
@@ -78,7 +114,7 @@ export function LegRoutePanel({
           </div>
         </>
       ) : (
-        <p className="text-xs text-slate-500">{t(`leg.about.${leg.route_mode}`)}</p>
+        <p className="text-xs text-slate-500">{about}</p>
       )}
     </div>
   )

@@ -43,10 +43,12 @@ export type DayTrip = {
 export type TripWithStops = Trip & {
   stops: Pick<Stop, 'id' | 'position' | 'lng' | 'lat' | 'nights' | 'day_trip_id'>[]
   day_trips: Pick<DayTrip, 'id' | 'base_stop_id' | 'position'>[]
-  legs: Pick<Leg, 'id' | 'from_stop_id' | 'to_stop_id' | 'path' | 'distance_m' | 'duration_s'>[]
+  legs: Pick<Leg, 'id' | 'from_stop_id' | 'to_stop_id' | 'path' | 'distance_m' | 'duration_s' | 'transport'>[]
 }
 
 export type NewStop = Pick<Stop, 'name' | 'place_label' | 'lng' | 'lat'>
+
+export type Transport = 'car' | 'bus' | 'plane' | 'motorcycle' | 'bike' | 'boat' | 'train'
 
 export type RouteMode = 'fastest' | 'no_highways' | 'custom' | 'drawn' | 'imported'
 export type LineString = { type: 'LineString'; coordinates: number[][] }
@@ -57,6 +59,8 @@ export type Leg = {
   from_stop_id: string
   to_stop_id: string
   route_mode: RouteMode
+  /** How the leg was travelled; decides how it is routed and the icon in the replay. */
+  transport: Transport
   path: LineString | null
   distance_m: number | null
   duration_s: number | null

@@ -246,7 +246,8 @@
       "no_highways": "Sin autopistas",
       "custom": "Por puntos",
       "drawn": "Dibujarla",
-      "imported": "Importada"
+      "imported": "Importada",
+      "auto": "Automática"
     },
     "badge": {
       "no_highways": "sin autopistas",
@@ -267,7 +268,24 @@
     "editRoad": "Cambiar el camino tomado",
     "addStopHere": "Agregar una parada aquí",
     "roads": "Caminos",
-    "edit": "Editar camino"
+    "edit": "Editar camino",
+    "transportLabel": "Cómo viajaron",
+    "transport": {
+      "car": "Auto",
+      "bus": "Colectivo",
+      "plane": "Avión",
+      "motorcycle": "Moto",
+      "bike": "Bici",
+      "boat": "Barco",
+      "train": "Tren"
+    },
+    "aboutTransport": {
+      "bus": "La ruta más rápida; el tiempo es un poco más largo que en auto.",
+      "bike": "La mejor ruta en bici: ciclovías y calles tranquilas.",
+      "train": "Por las vías, desde la estación más cercana. Tocá \"Dibujarla\" si el tren fue por otro lado.",
+      "boat": "Por la línea de ferry entre los dos puertos, o una curva de travesía si no se conoce ninguna. Tocá \"Dibujarla\" para otro recorrido.",
+      "plane": "Un vuelo directo, dibujado como un arco; el tiempo se estima a 800 km/h más media hora."
+    }
   },
   "days": {
     "day": "Día {{n}}",

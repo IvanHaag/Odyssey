@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Layer, Marker, Source, useMap } from 'react-map-gl/maplibre'
 import { LngLat, type Map as MaplibreMap } from 'maplibre-gl'
 import { bounds } from '../lib/geo'
-import { dayDuration, dayLineKm, dayPointAt, REPLAY_SECONDS_PER_DAY, replayFrame, type Replay } from '../lib/replay'
+import { dayDuration, dayLineKm, dayPointAt, REPLAY_KM_PER_SECOND, replayFrame, type Replay } from '../lib/replay'
 import { TRANSPORT_EMOJI, TRANSPORTS } from '../lib/transport'
 import type { Transport } from '../lib/types'
 
@@ -59,7 +59,8 @@ function clampToSafe(map: MlMap, cx: number, cy: number, zoom: number, px: numbe
   return [cx + ox / s, cy + oy / s] as const
 }
 
-const SPEEDS = [5, 8, 10, 12, 15, 20, 30]
+/** Replay speeds offered, in km per second. */
+const SPEEDS = [20, 40, 60, 80, 120, 160, 240, 400]
 /** Zoom at the start and end of each day (closer if the whole day already fits closer). */
 const CLOSE_ZOOM = 11
 /** Size of the round transport icon, in CSS px. */
@@ -122,7 +123,7 @@ export function TripReplay({ replay, stops, controlsHost, onDay, onClose }: Prop
   const n = replay.days.length
   const [position, setPosition] = useState(0)
   const [playing, setPlaying] = useState(true)
-  const [secondsPerDay, setSecondsPerDay] = useState(REPLAY_SECONDS_PER_DAY)
+  const [kmPerSecond, setKmPerSecond] = useState(REPLAY_KM_PER_SECOND)
 
   // The clock: advances `position` (in days) by real time, each day lasting its own share of seconds.
   useEffect(() => {
@@ -133,7 +134,7 @@ export function TripReplay({ replay, stops, controlsHost, onDay, onClose }: Prop
       const dt = Math.min(0.1, (now - last) / 1000)
       last = now
       setPosition((p) => {
-        const next = p + dt / dayDuration(replay, Math.min(n - 1, Math.floor(p)), secondsPerDay)
+        const next = p + dt / dayDuration(replay, Math.min(n - 1, Math.floor(p)), kmPerSecond)
         if (next >= n) {
           setPlaying(false)
           return n
@@ -144,9 +145,9 @@ export function TripReplay({ replay, stops, controlsHost, onDay, onClose }: Prop
     }
     frame = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(frame)
-  }, [playing, replay, n, secondsPerDay])
+  }, [playing, replay, n, kmPerSecond])
 
-  const f = replayFrame(replay, position)
+  const f = replayFrame(replay, position, kmPerSecond)
   const day = replay.days[f.dayIndex]
 
   // Camera, per day: close in on the start, pull back to the whole day by the middle of the drive, and close
@@ -277,7 +278,7 @@ export function TripReplay({ replay, stops, controlsHost, onDay, onClose }: Prop
     ],
   }
   // Pulse of the car's halo, from the replay clock (still when paused).
-  const pulse = (position * secondsPerDay) % 1.2 / 1.2
+  const pulse = ((f.dayProgress * dayDuration(replay, f.dayIndex, kmPerSecond)) % 1.2) / 1.2
 
   const lang = i18n.resolvedLanguage
   const dateFmt = new Intl.DateTimeFormat(lang, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
@@ -355,15 +356,15 @@ export function TripReplay({ replay, stops, controlsHost, onDay, onClose }: Prop
           </div>
         </div>
         <select
-          value={secondsPerDay}
-          onChange={(e) => setSecondsPerDay(Number(e.target.value))}
+          value={kmPerSecond}
+          onChange={(e) => setKmPerSecond(Number(e.target.value))}
           aria-label={t('replay.speed')}
           title={t('replay.speed')}
           className="shrink-0 rounded border border-slate-300 bg-surface px-1 py-1 text-xs"
         >
           {SPEEDS.map((s) => (
             <option key={s} value={s}>
-              {t('replay.perDay', { s })}
+              {t('replay.kmPerSecond', { n: s })}
             </option>
           ))}
         </select>

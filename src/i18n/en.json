@@ -308,10 +308,10 @@
     "pause": "Pause",
     "close": "Close replay",
     "position": "Replay position",
-    "speed": "Seconds per day",
-    "perDay": "{{s}} s/day",
+    "speed": "Speed (km per second)",
     "freeDay": "Free day",
-    "ofTotal": "of {{km}} km"
+    "ofTotal": "of {{km}} km",
+    "kmPerSecond": "{{n}} km/s"
   },
   "theme": {
     "label": "Theme",

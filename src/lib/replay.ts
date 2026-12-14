@@ -3,13 +3,17 @@ import { haversineKm, simplifyLine } from './geo'
 import { pairKey } from './itinerary'
 import type { Transport } from './types'
 
-/** Seconds a day takes in the replay at normal speed (days without driving go faster). */
-export const REPLAY_SECONDS_PER_DAY = 12
-/** A day with no driving (a free day at a base) lasts this share of a day with driving. */
-export const FREE_DAY_SHARE = 0.35
-/** Share of a day spent before the trace starts (camera moves to the day) and after it ends (a pause). */
-const LEAD = 0.08
-const HOLD = 0.12
+/** Speed of the trace at normal speed, in km of the trip per second. */
+export const REPLAY_KM_PER_SECOND = 80
+/** Seconds before the trace starts (the camera moves to the day) and after it ends (a pause). */
+const LEAD_S = 0.8
+const HOLD_S = 1.2
+/** Shortest drawing time of a day, so a short hop is still seen. */
+const MIN_DRAW_S = 1.5
+/** Seconds the trace takes to speed up at the start of a day, and to slow down at the end. */
+const RAMP_S = 0.6
+/** Seconds a day with no driving (a free day at a base) lasts. */
+const FREE_DAY_S = 3
 
 type LegLike = {
   from_stop_id: string
@@ -42,8 +46,8 @@ export type ReplayDay = {
   segments: ReplaySegment[]
   /** Index of this day's first segment in the trip-wide list. */
   firstSegment: number
-  /** Relative length of the day (1 for a day with driving). */
-  weight: number
+  /** Distance travelled that day (odometer), in km. */
+  km: number
 }
 
 export type Replay = {
@@ -83,7 +87,7 @@ export function buildReplay(days: DayPlan[], legs: LegLike[]): Replay {
       s.t1 = dayKm > 0 ? acc / dayKm : 1
     }
     segments.push(...own)
-    return { plan, segments: own, firstSegment, weight: own.length ? 1 : FREE_DAY_SHARE }
+    return { plan, segments: own, firstSegment, km: dayKm }
   })
   return { days: out, segments, startId: days[0]?.from?.id ?? days[0]?.to.id ?? null, totalKm: odometer }
 }
@@ -108,7 +112,6 @@ export type ReplayFrame = {
   ended: boolean
 }
 
-const smooth = (x: number) => x * x * (3 - 2 * x)
 
 /** Index of the vertex at or before `km` along a segment. */
 function vertexBefore(cum: number[], km: number) {
@@ -178,11 +181,30 @@ function cutAt(seg: ReplaySegment, km: number): { coords: number[][]; point: [nu
   return { coords: [...coords.slice(0, lo + 1), point], point }
 }
 
+/** How long a day lasts, in seconds: a lead, the drive at `kmPerSecond`, and a pause. */
+export function dayTiming(day: ReplayDay | undefined, kmPerSecond: number) {
+  if (!day || day.segments.length === 0) return { lead: 0, draw: 0, hold: FREE_DAY_S, total: FREE_DAY_S }
+  const draw = Math.max(MIN_DRAW_S, day.km / kmPerSecond)
+  return { lead: LEAD_S, draw, hold: HOLD_S, total: LEAD_S + draw + HOLD_S }
+}
+
 /**
- * The replay at a position measured in days: 2.5 is halfway through the third day. The trace eases in and
- * out within each day, after a short lead (for the camera) and before a short pause.
+ * Share of the drive done at share `t` of its time: steady speed, speeding up over the first `r` of the
+ * time and slowing down over the last `r` (a trapezoid of speed).
  */
-export function replayFrame(replay: Replay, position: number): ReplayFrame {
+function ramp(t: number, r: number) {
+  if (r <= 0) return t
+  const v = 1 / (1 - r)
+  if (t < r) return (v * t * t) / (2 * r)
+  if (t > 1 - r) return 1 - (v * (1 - t) * (1 - t)) / (2 * r)
+  return v * (t - r / 2)
+}
+
+/**
+ * The replay at a position measured in days: 2.5 is halfway through the third day. After a short lead (for
+ * the camera) the trace moves at `kmPerSecond`, easing in and out, then pauses.
+ */
+export function replayFrame(replay: Replay, position: number, kmPerSecond = REPLAY_KM_PER_SECOND): ReplayFrame {
   const n = replay.days.length
   const reached = new Set<string>()
   const reachedToday = new Set<string>()
@@ -202,7 +224,9 @@ export function replayFrame(replay: Replay, position: number): ReplayFrame {
   }
   if (day.plan.from) reached.add(day.plan.from.id)
 
-  const draw = smooth(Math.min(1, Math.max(0, (dayProgress - LEAD) / (1 - LEAD - HOLD))))
+  const timing = dayTiming(day, kmPerSecond)
+  const drawT = timing.draw > 0 ? Math.min(1, Math.max(0, (dayProgress * timing.total - timing.lead) / timing.draw)) : 1
+  const draw = ramp(drawT, Math.min(0.5, RAMP_S / (timing.draw || 1)))
   let doneCount = day.firstSegment
   let head: ReplayFrame['head'] = null
   let point: ReplayFrame['point'] = null
@@ -242,6 +266,5 @@ function lastKm(replay: Replay, dayIndex: number) {
   return 0
 }
 
-/** Seconds the given day lasts at `secondsPerDay`. */
-export const dayDuration = (replay: Replay, dayIndex: number, secondsPerDay: number) =>
-  (replay.days[dayIndex]?.weight ?? 1) * secondsPerDay
+/** Seconds the given day lasts at `kmPerSecond`. */
+export const dayDuration = (replay: Replay, dayIndex: number, kmPerSecond: number) => dayTiming(replay.days[dayIndex], kmPerSecond).total

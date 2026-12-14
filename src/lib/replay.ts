@@ -101,7 +101,15 @@ export type ReplayFrame = {
   /** Segments drawn in full (trip-wide count, from the first). */
   doneCount: number
   /** The segment being drawn, cut at the current position. */
-  head: { coords: number[][]; kind: 'main' | 'day'; transport: Transport; bearing: number } | null
+  head: {
+    coords: number[][]
+    kind: 'main' | 'day'
+    transport: Transport
+    bearing: number
+    /** Index of the segment within the day, and of the vertex just before the point. */
+    seg: number
+    vertex: number
+  } | null
   /** Where the trace is now. */
   point: [number, number] | null
   odometerKm: number
@@ -233,7 +241,7 @@ export function replayFrame(replay: Replay, position: number, kmPerSecond = REPL
   let point: ReplayFrame['point'] = null
   let odometerKm = day.segments[0]?.kmBefore ?? (dayIndex > 0 ? lastKm(replay, dayIndex) : 0)
 
-  for (const s of day.segments) {
+  for (const [si, s] of day.segments.entries()) {
     if (draw >= s.t1) {
       doneCount++
       reached.add(s.fromId).add(s.toId)
@@ -246,7 +254,14 @@ export function replayFrame(replay: Replay, position: number, kmPerSecond = REPL
     if (draw > s.t0) {
       const f = (draw - s.t0) / (s.t1 - s.t0 || 1)
       const cut = cutAt(s, f * s.cum[s.cum.length - 1])
-      head = { coords: cut.coords, kind: s.kind, transport: s.transport, bearing: bearingAt(s, f * s.cum[s.cum.length - 1]) }
+      head = {
+        coords: cut.coords,
+        kind: s.kind,
+        transport: s.transport,
+        bearing: bearingAt(s, f * s.cum[s.cum.length - 1]),
+        seg: si,
+        vertex: cut.coords.length - 2,
+      }
       point = cut.point
       odometerKm = s.kmBefore + f * s.km
       reached.add(s.fromId)

@@ -1,12 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { Layer, Marker, Source, useMap } from 'react-map-gl/maplibre'
-import { LngLat, type Map as MaplibreMap } from 'maplibre-gl'
+import { LngLat, Marker as MlMarker, type ExpressionSpecification } from 'maplibre-gl'
 import { bounds } from '../lib/geo'
-import { dayDuration, dayLineKm, dayPointAt, REPLAY_KM_PER_SECOND, replayFrame, type Replay } from '../lib/replay'
-import { TRANSPORT_EMOJI, TRANSPORTS } from '../lib/transport'
-import type { Transport } from '../lib/types'
+import { dayDuration, dayLineKm, dayPointAt, REPLAY_KM_PER_SECOND, replayFrame, type Replay, type ReplayDay, type ReplayFrame } from '../lib/replay'
+import { TRANSPORT_EMOJI } from '../lib/transport'
 
 export type ReplayStop = { id: string; lng: number; lat: number; name: string; label: string; nights: number; dayTrip: boolean }
 
@@ -63,50 +62,65 @@ function clampToSafe(map: MlMap, cx: number, cy: number, zoom: number, px: numbe
 const SPEEDS = [20, 40, 60, 80, 120, 160, 240, 400]
 /** Zoom at the start and end of each day (closer if the whole day already fits closer). */
 const CLOSE_ZOOM = 11
-/** Size of the round transport icon, in CSS px. */
-const ICON_PX = 34
-const ICON_PREFIX = 'transport-'
+const CLEAR = 'rgba(0,0,0,0)'
+const CASING = 'rgba(255,255,255,0.9)'
 
-/** A round icon with the transport's emoji, drawn on a canvas (map fonts have no colour emoji). */
-function transportIcon(transport: Transport) {
-  const ratio = 2
-  const size = ICON_PX * ratio
-  const canvas = document.createElement('canvas')
-  canvas.width = canvas.height = size
-  const ctx = canvas.getContext('2d')!
-  const r = size / 2
-  ctx.beginPath()
-  ctx.arc(r, r, r - 3 * ratio, 0, Math.PI * 2)
-  ctx.fillStyle = '#ffffff'
-  ctx.fill()
-  ctx.lineWidth = 2.5 * ratio
-  ctx.strokeStyle = '#f59e0b'
-  ctx.stroke()
-  ctx.font = `${Math.round(size * 0.5)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  // Emoji sit a little high on their baseline.
-  ctx.fillText(TRANSPORT_EMOJI[transport], r, r + size * 0.04)
-  return { image: ctx.getImageData(0, 0, size, size), pixelRatio: ratio }
+/**
+ * A day's legs as one line (they follow on from each other), so the trace can be revealed along it. Lengths
+ * are measured in Web Mercator, the way the map measures `line-progress`.
+ */
+type DayLine = {
+  coords: number[][]
+  /** Length so far at each vertex (Mercator units). */
+  cum: number[]
+  /** Index of each leg's first vertex in `coords`, and the share of the line where it starts. */
+  offsets: number[]
+  starts: number[]
+  kinds: ('main' | 'day')[]
 }
 
-/** Adds the transport icons to the map's style (again after a light / dark switch, which drops them). */
-function useTransportIcons(map: MaplibreMap | undefined) {
-  useEffect(() => {
-    if (!map) return
-    const add = (id: string) => {
-      const transport = id.slice(ICON_PREFIX.length) as Transport
-      if (!TRANSPORTS.includes(transport) || map.hasImage(id)) return
-      const { image, pixelRatio } = transportIcon(transport)
-      map.addImage(id, image, { pixelRatio })
-    }
-    const onMissing = (e: { id: string }) => add(e.id)
-    for (const t of TRANSPORTS) add(ICON_PREFIX + t)
-    map.on('styleimagemissing', onMissing)
-    return () => {
-      map.off('styleimagemissing', onMissing)
-    }
-  }, [map])
+function dayLine(day: ReplayDay): DayLine | null {
+  if (!day.segments.length) return null
+  const coords: number[][] = []
+  const offsets: number[] = []
+  for (const s of day.segments) {
+    offsets.push(coords.length)
+    coords.push(...s.coords)
+  }
+  const cum = [0]
+  for (let i = 1; i < coords.length; i++)
+    cum.push(cum[i - 1] + Math.hypot(mercX(coords[i][0]) - mercX(coords[i - 1][0]), mercY(coords[i][1]) - mercY(coords[i - 1][1])))
+  const total = cum[cum.length - 1] || 1
+  return { coords, cum, offsets, starts: offsets.map((o) => cum[o] / total), kinds: day.segments.map((s) => s.kind) }
+}
+
+/** Share of the day's line drawn in a frame. */
+function progressOn(line: DayLine, f: ReplayFrame) {
+  if (!f.head || !f.point) return f.draw >= 1 ? 1 : 0
+  const i = line.offsets[f.head.seg] + Math.max(0, f.head.vertex)
+  const a = line.coords[i]
+  const along = line.cum[i] + Math.hypot(mercX(f.point[0]) - mercX(a[0]), mercY(f.point[1]) - mercY(a[1]))
+  return Math.min(1, along / (line.cum[line.cum.length - 1] || 1))
+}
+
+/**
+ * Colours along the day's line up to `p` (each leg its own colour), clear after it. Changing a paint property
+ * is instant, where new line data goes through the map's worker and lags (the trace used to jump).
+ */
+function reveal(line: DayLine, p: number, color: (kind: 'main' | 'day') => string): ExpressionSpecification {
+  if (p <= 0) return ['step', ['line-progress'], CLEAR, 1, CLEAR]
+  const out: (number | string)[] = []
+  let last = 0
+  for (let k = 1; k < line.starts.length; k++) {
+    const b = line.starts[k]
+    if (b >= p) break
+    if (b <= last) continue
+    out.push(b, color(line.kinds[k]))
+    last = b
+  }
+  if (p < 1 && p > last) out.push(p, CLEAR)
+  if (!out.length) out.push(1, color(line.kinds[0]))
+  return ['step', ['line-progress'], color(line.kinds[0]), ...out] as ExpressionSpecification
 }
 
 const MAIN = '#0369a1'
@@ -119,7 +133,6 @@ const DAY = '#0d9488'
 export function TripReplay({ replay, stops, controlsHost, onDay, onClose }: Props) {
   const { t, i18n } = useTranslation()
   const { current: map } = useMap()
-  useTransportIcons(map?.getMap())
   const n = replay.days.length
   const [position, setPosition] = useState(0)
   const [playing, setPlaying] = useState(true)
@@ -241,44 +254,73 @@ export function TripReplay({ replay, stops, controlsHost, onDay, onClose }: Prop
     if (dayNumber != null) onDay?.(dayNumber)
   }, [dayNumber, onDay])
 
+  // Days already driven, drawn in full (changes once a day).
   const done = useMemo(
     () => ({
       type: 'FeatureCollection' as const,
-      features: replay.segments.slice(0, f.doneCount).map((s) => ({
-        type: 'Feature' as const,
-        properties: { kind: s.kind },
-        geometry: { type: 'LineString' as const, coordinates: s.coords },
-      })),
+      features: replay.days.slice(0, f.dayIndex).flatMap((d) =>
+        d.segments.map((s) => ({
+          type: 'Feature' as const,
+          properties: { kind: s.kind },
+          geometry: { type: 'LineString' as const, coordinates: s.coords },
+        })),
+      ),
     }),
-    [replay, f.doneCount],
+    [replay, f.dayIndex],
   )
-  // The vehicle travels in the same source as the line it draws. A GeoJSON update is processed off the main
-  // thread and can take a few frames on a phone; a separate HTML marker moved instantly and the line
-  // trailed behind it. In one source, both are always drawn from the same frame.
-  const head = {
-    type: 'FeatureCollection' as const,
-    features: [
-      ...(f.head && f.head.coords.length > 1
-        ? [{ type: 'Feature' as const, properties: { kind: f.head.kind }, geometry: { type: 'LineString' as const, coordinates: f.head.coords } }]
-        : []),
-      ...(f.point && !f.ended && f.head
-        ? [
-            {
-              type: 'Feature' as const,
-              properties: {
-                kind: 'vehicle',
-                icon: ICON_PREFIX + f.head.transport,
-                // The plane emoji points north-east: turn it to the direction of flight. Others stay upright.
-                rotate: f.head.transport === 'plane' ? f.head.bearing - 45 : 0,
-              },
-              geometry: { type: 'Point' as const, coordinates: f.point },
-            },
-          ]
-        : []),
-    ],
-  }
-  // Pulse of the car's halo, from the replay clock (still when paused).
-  const pulse = ((f.dayProgress * dayDuration(replay, f.dayIndex, kmPerSecond)) % 1.2) / 1.2
+
+  // The day being drawn: its whole line is loaded once, and revealed up to the vehicle by a colour gradient.
+  // Before the day's drive starts (the camera's lead) the previous day stays on it, drawn in full, until the
+  // "done" lines (updated off the main thread) include it: no flicker between days.
+  const lines = useMemo(() => replay.days.map(dayLine), [replay])
+  let headDay = f.dayIndex
+  while (headDay >= 0 && (!lines[headDay] || (headDay === f.dayIndex && f.draw <= 0 && !f.ended))) headDay--
+  const headLine = headDay >= 0 ? lines[headDay] : null
+  const progress = headLine ? (headDay === f.dayIndex ? progressOn(headLine, f) : 1) : 0
+  const headData = useMemo(
+    () => ({
+      type: 'FeatureCollection' as const,
+      features: headLine ? [{ type: 'Feature' as const, properties: {}, geometry: { type: 'LineString' as const, coordinates: headLine.coords } }] : [],
+    }),
+    [headLine],
+  )
+
+  // The vehicle: an HTML marker, placed each time the map draws a frame, so it sits on the tip of the trace.
+  const vehicleEl = useMemo(() => {
+    const el = document.createElement('div')
+    el.style.zIndex = '3'
+    el.style.pointerEvents = 'none'
+    return el
+  }, [])
+  const vehicleAt = useRef<[number, number] | null>(null)
+  const vehicle = f.point && !f.ended && f.head ? f.head : null
+  useLayoutEffect(() => {
+    vehicleAt.current = vehicle ? f.point : null
+    map?.getMap().triggerRepaint()
+  })
+  useEffect(() => {
+    if (!map) return
+    const ml = map.getMap()
+    const marker = new MlMarker({ element: vehicleEl, anchor: 'center' })
+    let shown = false
+    const sync = () => {
+      const at = vehicleAt.current
+      if (at) {
+        marker.setLngLat(at)
+        if (!shown) marker.addTo(ml)
+        shown = true
+      } else if (shown) {
+        marker.remove()
+        shown = false
+      }
+    }
+    sync()
+    ml.on('render', sync)
+    return () => {
+      ml.off('render', sync)
+      marker.remove()
+    }
+  }, [map, vehicleEl])
 
   const lang = i18n.resolvedLanguage
   const dateFmt = new Intl.DateTimeFormat(lang, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
@@ -388,34 +430,35 @@ export function TripReplay({ replay, stops, controlsHost, onDay, onClose }: Prop
         <Layer id="replay-done-casing" type="line" filter={['==', ['get', 'kind'], 'main']} layout={{ 'line-join': 'round', 'line-cap': 'round' }} paint={{ 'line-color': '#ffffff', 'line-width': 7, 'line-opacity': 0.9 }} />
         <Layer id="replay-done-main" type="line" filter={['==', ['get', 'kind'], 'main']} layout={{ 'line-join': 'round', 'line-cap': 'round' }} paint={{ 'line-color': MAIN, 'line-width': 4 }} />
       </Source>
-      <Source id="replay-head" type="geojson" data={head}>
-        <Layer id="replay-head-casing" type="line" filter={['==', ['geometry-type'], 'LineString']} layout={{ 'line-join': 'round', 'line-cap': 'round' }} paint={{ 'line-color': '#ffffff', 'line-width': 8, 'line-opacity': 0.9 }} />
-        <Layer
-          id="replay-head-line"
-          type="line"
-          filter={['==', ['geometry-type'], 'LineString']}
-          layout={{ 'line-join': 'round', 'line-cap': 'round' }}
-          paint={{ 'line-color': ['match', ['get', 'kind'], 'day', DAY, MAIN], 'line-width': 5 }}
-        />
-        <Layer
-          id="replay-car-halo"
-          type="circle"
-          filter={['==', ['geometry-type'], 'Point']}
-          paint={{ 'circle-color': '#fbbf24', 'circle-radius': ICON_PX / 2 + 10 * pulse, 'circle-opacity': 0.6 * (1 - pulse), 'circle-pitch-alignment': 'map' }}
-        />
-        <Layer
-          id="replay-car"
-          type="symbol"
-          filter={['==', ['geometry-type'], 'Point']}
-          layout={{
-            'icon-image': ['get', 'icon'],
-            'icon-rotate': ['get', 'rotate'],
-            'icon-rotation-alignment': 'map',
-            'icon-allow-overlap': true,
-            'icon-ignore-placement': true,
-          }}
-        />
+      <Source id="replay-head" type="geojson" data={headData} lineMetrics>
+        {headLine && (
+          <>
+            <Layer
+              id="replay-head-casing"
+              type="line"
+              layout={{ 'line-join': 'round', 'line-cap': 'round' }}
+              paint={{ 'line-width': 8, 'line-gradient': reveal(headLine, progress, (k) => (k === 'main' ? CASING : CLEAR)) }}
+            />
+            <Layer
+              id="replay-head-line"
+              type="line"
+              layout={{ 'line-join': 'round', 'line-cap': 'round' }}
+              paint={{ 'line-width': 5, 'line-gradient': reveal(headLine, progress, (k) => (k === 'main' ? MAIN : DAY)) }}
+            />
+          </>
+        )}
       </Source>
+      {vehicle &&
+        createPortal(
+          <div className="relative flex h-[34px] w-[34px] items-center justify-center">
+            <span className="replay-halo absolute inset-0 rounded-full bg-amber-400" style={{ animationPlayState: playing ? 'running' : 'paused' }} />
+            <span className="relative flex h-full w-full items-center justify-center rounded-full border-[2.5px] border-amber-500 bg-white text-lg leading-none shadow">
+              {/* The plane emoji points north-east: turn it to the direction of flight. Others stay upright. */}
+              <span style={vehicle.transport === 'plane' ? { transform: `rotate(${vehicle.bearing - 45}deg)` } : undefined}>{TRANSPORT_EMOJI[vehicle.transport]}</span>
+            </span>
+          </div>,
+          vehicleEl,
+        )}
       {stops
         .filter((s) => f.reached.has(s.id))
         .map((s) => (

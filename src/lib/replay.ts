@@ -184,7 +184,8 @@ function cutAt(seg: ReplaySegment, km: number): { coords: number[][]; point: [nu
 /** How long a day lasts, in seconds: a lead, the drive at `kmPerSecond`, and a pause. */
 export function dayTiming(day: ReplayDay | undefined, kmPerSecond: number) {
   if (!day || day.segments.length === 0) return { lead: 0, draw: 0, hold: FREE_DAY_S, total: FREE_DAY_S }
-  const draw = Math.max(MIN_DRAW_S, day.km / kmPerSecond)
+  // The ramps at each end take RAMP_S in all, so the steady part runs at exactly kmPerSecond.
+  const draw = Math.max(MIN_DRAW_S, day.km / kmPerSecond + RAMP_S)
   return { lead: LEAD_S, draw, hold: HOLD_S, total: LEAD_S + draw + HOLD_S }
 }
 

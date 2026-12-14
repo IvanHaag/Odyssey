@@ -283,7 +283,7 @@
       "bus": "La ruta más rápida; el tiempo es un poco más largo que en auto.",
       "bike": "La mejor ruta en bici: ciclovías y calles tranquilas.",
       "train": "Por las vías, desde la estación más cercana. Tocá \"Dibujarla\" si el tren fue por otro lado.",
-      "boat": "Por la línea de ferry entre los dos puertos, o una curva de travesía si no se conoce ninguna. Tocá \"Dibujarla\" para otro recorrido.",
+      "boat": "En auto hasta la orilla más cercana y después por el agua que une los dos lugares (ríos, lagos, mar), por el medio de los canales. Tocá \"Dibujarla\" para otro recorrido.",
       "plane": "Un vuelo directo, dibujado como un arco; el tiempo se estima a 800 km/h más media hora."
     }
   },

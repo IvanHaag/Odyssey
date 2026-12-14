@@ -283,7 +283,7 @@
       "bus": "The quickest road route; the time is a little longer than by car.",
       "bike": "The best route by bike: cycle paths and quiet roads.",
       "train": "Along the railways, from the nearest station. Choose \"Draw it\" if the line taken differs.",
-      "boat": "On the ferry line between the two ports, or a crossing curve when no ferry is known. Choose \"Draw it\" for a different course.",
+      "boat": "By car to the nearest bank, then along the water that joins the two places (rivers, lakes, sea), down the middle of channels. Choose \"Draw it\" for a different course.",
       "plane": "A straight flight, drawn as an arc; the time is estimated at 800 km/h plus half an hour."
     }
   },

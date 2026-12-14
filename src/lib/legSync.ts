@@ -4,6 +4,7 @@ import { keys, LEG_COLUMNS } from './api'
 import { fetchRoute, NoRoute, RoutingNotConfigured } from './route'
 import { supabase } from './supabase'
 import { buildItinerary, pairKey } from './itinerary'
+import { boatRoute } from './boat'
 import { localRoute } from './transport'
 import type { DayTrip, Leg, Stop } from './types'
 
@@ -81,13 +82,9 @@ export function useLegSync(
             const route =
               transport === 'plane'
                 ? localRoute('plane', a, b)
-                : await fetchRoute(a, b, mode === 'no_highways' ? 'no_highways' : 'fastest', mode === 'custom' ? (leg?.via ?? []) : [], transport).catch(
-                    (err) => {
-                      // No ferry line between the two: a boat still gets a crossing, drawn as a curve.
-                      if (transport === 'boat' && err instanceof NoRoute) return localRoute('boat', a, b)
-                      throw err
-                    },
-                  )
+                : transport === 'boat'
+                  ? await boatRoute(a, b)
+                  : await fetchRoute(a, b, mode === 'no_highways' ? 'no_highways' : 'fastest', mode === 'custom' ? (leg?.via ?? []) : [], transport)
             row = {
               trip_id: tripId,
               from_stop_id: from.id,

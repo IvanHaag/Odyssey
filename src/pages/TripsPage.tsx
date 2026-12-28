@@ -32,8 +32,8 @@ export function TripsPage() {
 
   async function onCreate(e: FormEvent) {
     e.preventDefault()
-    if (!group || !title.trim()) return
-    const trip = await createTrip.mutateAsync({ group_id: group.id, title: title.trim() })
+    if (!group) return
+    const trip = await createTrip.mutateAsync({ group_id: group.id, title: title.trim() || t('trips.untitled') })
     navigate(`/trips/${trip.id}`)
   }
 
@@ -57,7 +57,7 @@ export function TripsPage() {
                 className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-surface px-3 py-2 text-sm"
               />
               <button
-                disabled={!title.trim() || !group || createTrip.isPending}
+                disabled={!group || createTrip.isPending}
                 className="rounded-lg bg-sky-700 px-3 py-2 text-sm font-semibold text-white hover:bg-sky-800 disabled:opacity-50"
               >
                 {t('trips.new')}

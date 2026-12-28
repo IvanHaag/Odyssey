@@ -12,6 +12,9 @@ import { DayList } from '../components/DayList'
 import { buildDays } from '../lib/days'
 import { bounds } from '../lib/geo'
 import { StopList } from '../components/StopList'
+import { QuickRoute } from '../components/QuickRoute'
+import { setUiMode, useUiMode } from '../lib/uiMode'
+import type { GeocodeResult } from '../lib/geocode'
 import { PlaceList, type PlaceRow } from '../components/PlaceList'
 import { categoryForKind, effectiveAttachment, nearestAttachment, PLACE_ICONS, placeCategory, placeDays } from '../lib/places'
 import { TripReplay, type ReplayStop } from '../components/TripReplay'
@@ -89,7 +92,12 @@ function Editor({ trip }: { trip: Trip }) {
   const addStop = useAddStop(trip.id)
   const updateStop = useUpdateStop(trip.id)
   const updateDayTrip = useUpdateDayTrip(trip.id)
-  const [tab, setTab] = useState<'days' | 'stops' | 'places'>('days')
+  const mode = useUiMode()
+  const simple = mode === 'simple'
+  // Simple shows the quick route list where detailed shows the full stop list (drag and drop, day trips, roads).
+  const [rawTab, setTab] = useState<'route' | 'days' | 'stops' | 'places'>(() => (simple ? 'route' : 'days'))
+  const tab = simple && rawTab === 'stops' ? 'route' : !simple && rawTab === 'route' ? 'stops' : rawTab
+  const tabs = simple ? (['route', 'days', 'places'] as const) : (['days', 'stops', 'places'] as const)
   const places = usePlaces(trip.id)
   const addPlace = useAddPlace(trip.id)
   const updatePlace = useUpdatePlace(trip.id)
@@ -330,6 +338,21 @@ function Editor({ trip }: { trip: Trip }) {
 
   const error = addPlace.error ?? updatePlace.error ?? deletePlace.error ?? places.error ?? updateDayTrip.error ?? setLegRoute.error ?? addStop.error ?? updateStop.error ?? deleteStop.error ?? reorder.error ?? moveStop.error ?? createDayTrip.error ?? legs.error ?? dayTrips.error
 
+  /** Simple view: a searched place goes at the end of the route; the first is where the trip starts, the rest a night each. */
+  async function addQuick(place: GeocodeResult) {
+    const first = itinerary.main.length === 0
+    const stop = await addStop.mutateAsync({
+      name: place.name || place.label,
+      place_label: place.label || null,
+      lng: place.lng,
+      lat: place.lat,
+      nights: first ? 0 : 1,
+      kind: first ? 'pass' : 'overnight',
+    })
+    map?.easeTo({ center: [place.lng, place.lat], zoom: Math.min(Math.max(map.getZoom(), 5), 9) })
+    return stop
+  }
+
   async function addFromMap(lng: number, lat: number) {
     // Named after one of the trip's places or a place on the map there, else its address (coordinates if none).
     const { name, label } = await nameForSpot({ lng, lat }, i18n.resolvedLanguage ?? 'en', places.data ?? [])
@@ -379,7 +402,7 @@ function Editor({ trip }: { trip: Trip }) {
           </div>
 
           <div className="tab-bar flex h-[47px] shrink-0 items-stretch gap-[22px] border-b border-slate-200 px-4 md:px-5">
-            {(['days', 'stops', 'places'] as const).map((k) => (
+            {tabs.map((k) => (
               <button
                 key={k}
                 type="button"
@@ -392,10 +415,11 @@ function Editor({ trip }: { trip: Trip }) {
                 )}
               </button>
             ))}
+            <ModeSwitch />
           </div>
 
           <section className="space-y-2 px-3 pb-6 pt-[13px] md:px-4 md:pb-[30px] md:pt-4">
-            <p className="px-1.5 text-xs text-slate-500">{t(tab === 'places' ? 'places.addHint' : 'editor.addStopHint')}</p>
+            {tab !== 'route' && <p className="px-1.5 text-xs text-slate-500">{t(tab === 'places' ? 'places.addHint' : simple ? 'quick.mapHint' : 'editor.addStopHint')}</p>}
             {error && <p className="text-sm text-red-600">{error.message}</p>}
             {!replay && (naming && !naming.finished ? (
               <p className="text-xs text-sky-700">{t('editor.namingStops', { done: naming.done, total: naming.total })}</p>
@@ -419,12 +443,35 @@ function Editor({ trip }: { trip: Trip }) {
                 onSelectDay={replay ? () => {} : selectDay}
                 onNights={(id, nights) => updateStop.mutate({ id, nights })}
                 onDayTripDay={(id, stayDay) => updateDayTrip.mutate({ id, stay_day: stayDay })}
-                onEditLeg={replay ? undefined : (leg) => editLegBetween(leg.from_stop_id, leg.to_stop_id)}
+                onEditLeg={replay || simple ? undefined : (leg) => editLegBetween(leg.from_stop_id, leg.to_stop_id)}
                 editingLegId={legEdit?.legId ?? null}
                 places={placesOfDay}
                 onPlaceClick={(id) => selectPlace(id)}
                 onRename={replay ? undefined : (id, name) => updateStop.mutate({ id, name })}
                 savedPlaces={places.data}
+              />
+            )}
+            {tab === 'route' && (
+              <QuickRoute
+                stops={list}
+                dayTrips={dayTripList}
+                legs={legList}
+                places={places.data}
+                selectedId={selectedId}
+                onSelect={(id) => {
+                  setSelectedId(id)
+                  const s = id ? stopById.get(id) : undefined
+                  if (s && map) map.easeTo({ center: [s.lng, s.lat], zoom: Math.max(map.getZoom(), 8) })
+                }}
+                onAdd={addQuick}
+                adding={addStop.isPending}
+                onNights={(id, n) => updateStop.mutate({ id, nights: n, kind: n > 0 ? 'overnight' : 'pass' })}
+                onRename={(id, name) => updateStop.mutate({ id, name })}
+                onReorder={(ids) => reorder.mutate({ ids, dayTripId: null })}
+                onDelete={(id) => {
+                  deleteStop.mutate(id)
+                  setSelectedId(null)
+                }}
               />
             )}
             {tab === 'places' && (
@@ -587,9 +634,11 @@ function Editor({ trip }: { trip: Trip }) {
                   <div className="space-y-2 pr-3 text-sm">
                     <p className="font-medium">{t('leg.title', { from: label(routePick.fromId), to: label(routePick.toId) })}</p>
                     <div className="flex flex-col gap-1">
-                      <button type="button" onClick={() => editLegBetween(routePick.fromId, routePick.toId)} className="rounded bg-sky-700 px-3 py-1.5 text-white">
-                        {t('leg.editRoad')}
-                      </button>
+                      {!simple && (
+                        <button type="button" onClick={() => editLegBetween(routePick.fromId, routePick.toId)} className="rounded bg-sky-700 px-3 py-1.5 text-white">
+                          {t('leg.editRoad')}
+                        </button>
+                      )}
                       <button
                         type="button"
                         disabled={addStop.isPending}
@@ -757,6 +806,28 @@ function Editor({ trip }: { trip: Trip }) {
           )}
         </div>
       </div>
+    </div>
+  )
+}
+
+/** Simple ⇄ detailed editor, remembered on this device. */
+function ModeSwitch() {
+  const { t } = useTranslation()
+  const mode = useUiMode()
+  return (
+    <div className="ml-auto flex items-center self-center rounded-[7px] border border-slate-200 bg-surface p-0.5 text-[11px] font-semibold" role="group" aria-label={t('quick.mode')}>
+      {(['simple', 'detailed'] as const).map((m) => (
+        <button
+          key={m}
+          type="button"
+          aria-pressed={mode === m}
+          title={t(`quick.modeHint.${m}`)}
+          onClick={() => setUiMode(m)}
+          className={`rounded-[5px] px-2 py-1 ${mode === m ? 'bg-sky-100 text-sky-700' : 'text-slate-500 hover:text-slate-800'}`}
+        >
+          {t(`quick.modeName.${m}`)}
+        </button>
+      ))}
     </div>
   )
 }

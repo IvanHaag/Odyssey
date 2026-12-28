@@ -46,7 +46,7 @@ export type TripWithStops = Trip & {
   legs: Pick<Leg, 'id' | 'from_stop_id' | 'to_stop_id' | 'path' | 'distance_m' | 'duration_s' | 'transport'>[]
 }
 
-export type NewStop = Pick<Stop, 'name' | 'place_label' | 'lng' | 'lat'>
+export type NewStop = Pick<Stop, 'name' | 'place_label' | 'lng' | 'lat'> & Partial<Pick<Stop, 'nights' | 'kind'>>
 
 export type Transport = 'car' | 'bus' | 'plane' | 'motorcycle' | 'bike' | 'boat' | 'train'
 

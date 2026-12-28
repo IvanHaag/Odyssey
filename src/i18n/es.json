@@ -52,7 +52,8 @@
     "createGroup": "Crear grupo",
     "legsWithoutRoute_one": "{{count}} tramo sin ruta",
     "legsWithoutRoute_other": "{{count}} tramos sin ruta",
-    "dayTripKm": "+{{km}} en excursiones"
+    "dayTripKm": "+{{km}} en excursiones",
+    "untitled": "Viaje nuevo"
   },
   "language": "Idioma",
   "common": {
@@ -109,6 +110,7 @@
     "approxRouteHint": "Los datos del mapa no tienen ruta para autos (suele ser una entrada a un parque o un peaje); el trazado sigue el camino y el tiempo es estimado.",
     "addStopHint": "Buscá arriba del mapa, o hacé clic en el mapa, para agregar una parada. Arrastrá ⠿ para reordenar.",
     "tab": {
+      "route": "Ruta",
       "days": "Días",
       "stops": "Paradas",
       "places": "Lugares"
@@ -431,5 +433,24 @@
       "rampSecondsHelp": "Segundos para llegar a la velocidad máxima después de una parada, y para frenar antes de la siguiente. Los tramos cortos aceleran hasta la mitad y frenan desde ahí."
     },
     "seconds": "{{n}} s"
+  },
+  "quick": {
+    "whereStart": "¿Dónde empieza el viaje?",
+    "whereNext": "¿Y después?",
+    "hint": "Ajusta las noches con − / +. Las rutas y los tiempos se calculan solos; en Detallado puedes arrastrar, crear excursiones y cambiar rutas y transporte.",
+    "mapHint": "Busca sobre el mapa, o haz clic en el mapa, para añadir una parada.",
+    "passThrough": "paso",
+    "nightsHint": "Noches aquí (paso: solo de paso)",
+    "moveUp": "Subir",
+    "moveDown": "Bajar",
+    "mode": "Vista del editor",
+    "modeName": {
+      "simple": "Simple",
+      "detailed": "Detallado"
+    },
+    "modeHint": {
+      "simple": "Solo la ruta: lugares en orden y noches en cada uno",
+      "detailed": "Todas las herramientas: arrastrar, excursiones, rutas y transporte"
+    }
   }
 }

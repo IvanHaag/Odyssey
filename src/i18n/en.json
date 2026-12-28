@@ -52,7 +52,8 @@
     "createGroup": "Create group",
     "legsWithoutRoute_one": "{{count}} leg without route",
     "legsWithoutRoute_other": "{{count}} legs without route",
-    "dayTripKm": "+{{km}} day trips"
+    "dayTripKm": "+{{km}} day trips",
+    "untitled": "New trip"
   },
   "language": "Language",
   "common": {
@@ -109,6 +110,7 @@
     "approxRouteHint": "No car route in the map data (often a park gate or toll), so the line follows the road using walking data and the time is an estimate.",
     "addStopHint": "Search above the map, or click the map, to add a stop. Drag ⠿ to reorder.",
     "tab": {
+      "route": "Route",
       "days": "Days",
       "stops": "Stops",
       "places": "Places"
@@ -431,5 +433,24 @@
       "rampSecondsHelp": "Seconds to reach the top speed after a stop, and to slow down before the next one. Short legs speed up to halfway and slow down from there."
     },
     "seconds": "{{n}} s"
+  },
+  "quick": {
+    "whereStart": "Where does the trip start?",
+    "whereNext": "Where next?",
+    "hint": "Set nights with − / +. Roads and driving times are worked out for you; Detailed has drag and drop, day trips, roads and transport.",
+    "mapHint": "Search above the map, or click the map, to add a stop.",
+    "passThrough": "pass",
+    "nightsHint": "Nights spent here (pass: just driving through)",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "mode": "Editor view",
+    "modeName": {
+      "simple": "Simple",
+      "detailed": "Detailed"
+    },
+    "modeHint": {
+      "simple": "Just the route: places in order and nights at each",
+      "detailed": "Every tool: drag and drop, day trips, roads and transport"
+    }
   }
 }

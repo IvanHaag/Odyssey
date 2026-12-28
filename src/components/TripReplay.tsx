@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { Layer, Marker, Source, useMap } from 'react-map-gl/maplibre'
 import { LngLat, Marker as MlMarker, type ExpressionSpecification } from 'maplibre-gl'
 import { bounds } from '../lib/geo'
-import { dayDuration, dayLineKm, dayPointAt, REPLAY_KM_PER_SECOND, replayFrame, type Replay, type ReplayDay, type ReplayFrame } from '../lib/replay'
+import { dayDuration, dayLineKm, dayPointAt, replayFrame, type Replay, type ReplayDay, type ReplayFrame } from '../lib/replay'
+import { setReplaySettings, useReplaySettings } from '../lib/replaySettings'
 import { TRANSPORT_EMOJI } from '../lib/transport'
 
 export type ReplayStop = { id: string; lng: number; lat: number; name: string; label: string; nights: number; dayTrip: boolean }
@@ -60,8 +61,6 @@ function clampToSafe(map: MlMap, cx: number, cy: number, zoom: number, px: numbe
 
 /** Replay speeds offered, in km per second. */
 const SPEEDS = [20, 40, 60, 80, 120, 160, 240, 400]
-/** Zoom at the start and end of each day (closer if the whole day already fits closer). */
-const CLOSE_ZOOM = 11
 const CLEAR = 'rgba(0,0,0,0)'
 const CASING = 'rgba(255,255,255,0.9)'
 
@@ -138,7 +137,9 @@ export function TripReplay({ replay, stops, controlsHost, onDay, onClose }: Prop
   const n = replay.days.length
   const [position, setPosition] = useState(0)
   const [playing, setPlaying] = useState(true)
-  const [kmPerSecond, setKmPerSecond] = useState(REPLAY_KM_PER_SECOND)
+  // Speed and zoom come from Settings (kept on this device) and apply live.
+  const { kmPerSecond, closeZoom, zoomOut, minZoom } = useReplaySettings()
+  const speeds = SPEEDS.includes(kmPerSecond) ? SPEEDS : [...SPEEDS, kmPerSecond].sort((a, b) => a - b)
 
   // The clock: advances `position` (in days) by real time, each day lasting its own share of seconds.
   useEffect(() => {
@@ -187,11 +188,11 @@ export function TripReplay({ replay, stops, controlsHost, onDay, onClose }: Prop
     // Keep the whole day inside the free area, so the car is never near an edge, even zoomed out.
     const { clientWidth: w, clientHeight: h } = map.getContainer()
     const padding = { top: h * MARGIN_Y, bottom: CARD + h * MARGIN_Y, left: w * MARGIN_X, right: w * MARGIN_X }
-    const cam = map.cameraForBounds(b, { padding, maxZoom: CLOSE_ZOOM })
+    const cam = map.cameraForBounds(b, { padding, maxZoom: closeZoom })
     return cam?.center && cam.zoom != null ? { center: LngLat.convert(cam.center), zoom: cam.zoom } : null
     // mapSize: re-frame when the map is resized.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [map, day, mapSize])
+  }, [map, day, mapSize, closeZoom])
 
   // The camera eases towards where it should be instead of jumping there each frame: no shaking on winding
   // roads. While paused (scrubbing) it goes straight there.
@@ -202,9 +203,12 @@ export function TripReplay({ replay, stops, controlsHost, onDay, onClose }: Prop
       return
     }
     const here = f.point ?? [day.plan.to.lng, day.plan.to.lat]
-    const w = overview ? Math.sin(Math.PI * f.draw) : 0 // 0 at the start and end of the drive, 1 in the middle
-    const close = overview ? Math.max(overview.zoom, CLOSE_ZOOM) : CLOSE_ZOOM
-    const zoom = overview ? close + (overview.zoom - close) * w : CLOSE_ZOOM
+    const swing = overview ? Math.sin(Math.PI * f.draw) : 0 // 0 at the start and end of the drive, 1 in the middle
+    // Pull back by the chosen share of the way to the whole-day framing, but never past the farthest zoom.
+    const close = overview ? Math.max(overview.zoom, closeZoom) : closeZoom
+    const zoom = overview ? Math.max(Math.min(close, minZoom), close + (overview.zoom - close) * zoomOut * swing) : closeZoom
+    // Drift towards the day's centre only as far as the camera actually zooms out.
+    const w = swing * Math.min(1, zoomOut)
 
     // Follow the road averaged around the car: bends and zig-zags even out.
     let follow = here
@@ -243,12 +247,13 @@ export function TripReplay({ replay, stops, controlsHost, onDay, onClose }: Prop
     map.jumpTo({ center: [lngOf(next.x), latOf(next.y)], zoom: next.zoom })
     // Follows the clock; other values change with it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [map, position, overview])
+  }, [map, position, overview, closeZoom, zoomOut, minZoom])
 
   useEffect(() => {
     if (!map || !f.ended) return
     const b = bounds(replay.segments.flatMap((s) => s.coords).map(([lng, lat]) => ({ lng, lat })))
-    if (b) map.fitBounds(b, { padding: { top: 60, bottom: 240, left: 60, right: 60 }, maxZoom: CLOSE_ZOOM, duration: 1200 })
+    if (b) map.fitBounds(b, { padding: { top: 60, bottom: 240, left: 60, right: 60 }, maxZoom: closeZoom, duration: 1200 })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map, f.ended, replay])
 
   const dayNumber = day?.plan.number
@@ -401,12 +406,12 @@ export function TripReplay({ replay, stops, controlsHost, onDay, onClose }: Prop
         </div>
         <select
           value={kmPerSecond}
-          onChange={(e) => setKmPerSecond(Number(e.target.value))}
+          onChange={(e) => setReplaySettings({ kmPerSecond: Number(e.target.value) })}
           aria-label={t('replay.speed')}
           title={t('replay.speed')}
           className="shrink-0 rounded border border-slate-300 bg-surface px-1 py-1 text-xs"
         >
-          {SPEEDS.map((s) => (
+          {speeds.map((s) => (
             <option key={s} value={s}>
               {t('replay.kmPerSecond', { n: s })}
             </option>

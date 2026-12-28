@@ -6,7 +6,8 @@
   "nav": {
     "trips": "Viajes",
     "signOut": "Cerrar sesión",
-    "group": "Familia"
+    "group": "Familia",
+    "settings": "Ajustes"
   },
   "auth": {
     "title": "Iniciar sesión",
@@ -388,6 +389,24 @@
     "type": {
       "HOME": "Casa",
       "WORK": "Trabajo"
+    }
+  },
+  "settings": {
+    "title": "Ajustes",
+    "reset": "Restablecer",
+    "default": "por defecto {{value}}",
+    "replay": {
+      "title": "Repetición",
+      "about": "Se guarda en este dispositivo. Los cambios se aplican al instante, también a una repetición en curso.",
+      "kmPerSecond": "Velocidad del vehículo",
+      "kmPerSecondHelp": "Kilómetros recorridos por segundo de repetición. El menú de velocidad del reproductor también lo cambia.",
+      "closeZoom": "Zoom cercano",
+      "closeZoomHelp": "Qué tan cerca está la cámara al empezar y terminar cada día. Más alto es más cerca (11 ≈ una ciudad, 7 ≈ una provincia).",
+      "zoomOut": "Alejamiento a mitad del día",
+      "zoomOutHelp": "Cuánto se aleja la cámara a mitad del día. 0% se queda cerca, 100% muestra el día entero, más se aleja aún más.",
+      "minZoom": "Zoom más lejano",
+      "minZoomHelp": "La cámara nunca se aleja más que esto, aunque el día sea muy largo. Más bajo es más lejos.",
+      "noLimit": "sin límite"
     }
   }
 }

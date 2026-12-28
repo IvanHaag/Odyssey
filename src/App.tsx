@@ -7,6 +7,7 @@ import { GroupPage } from './pages/GroupPage'
 import { ImportPage } from './pages/ImportPage'
 import { LoginPage } from './pages/LoginPage'
 import { SetPasswordPage } from './pages/SetPasswordPage'
+import { SettingsPage } from './pages/SettingsPage'
 import { TripEditorPage } from './pages/TripEditorPage'
 import { TripsPage } from './pages/TripsPage'
 
@@ -28,6 +29,7 @@ export default function App() {
         <Route path="/set-password" element={<SetPasswordPage />} />
         <Route path="/" element={<RequireAuth><TripsPage /></RequireAuth>} />
         <Route path="/group" element={<RequireAuth><GroupPage /></RequireAuth>} />
+        <Route path="/settings" element={<RequireAuth><SettingsPage /></RequireAuth>} />
         <Route path="/trips/:tripId" element={<RequireAuth><TripEditorPage /></RequireAuth>} />
         <Route path="/trips/:tripId/import" element={<RequireAuth><ImportPage /></RequireAuth>} />
         <Route path="*" element={<Navigate to="/" replace />} />

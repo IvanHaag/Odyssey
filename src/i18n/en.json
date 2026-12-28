@@ -6,7 +6,8 @@
   "nav": {
     "trips": "Trips",
     "signOut": "Sign out",
-    "group": "Family"
+    "group": "Family",
+    "settings": "Settings"
   },
   "auth": {
     "title": "Sign in",
@@ -388,6 +389,24 @@
     "type": {
       "HOME": "Home",
       "WORK": "Work"
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "reset": "Reset to defaults",
+    "default": "default {{value}}",
+    "replay": {
+      "title": "Replay",
+      "about": "Saved on this device. Changes apply right away, also to a replay that is playing.",
+      "kmPerSecond": "Vehicle speed",
+      "kmPerSecondHelp": "Kilometres covered per second of replay. The speed menu in the replay player changes this too.",
+      "closeZoom": "Close zoom",
+      "closeZoomHelp": "How close the camera is at the start and end of each day. Higher is closer (11 ≈ a town, 7 ≈ a province).",
+      "zoomOut": "Zoom out mid-drive",
+      "zoomOutHelp": "How far the camera pulls back in the middle of a day. 0% stays close, 100% fits the whole day, more goes further out.",
+      "minZoom": "Farthest zoom",
+      "minZoomHelp": "The camera never zooms out past this, even on very long days. Lower is farther.",
+      "noLimit": "no limit"
     }
   }
 }

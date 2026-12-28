@@ -58,7 +58,8 @@
   "common": {
     "loading": "Loading…",
     "cancel": "Cancel",
-    "confirmDelete": "Yes, delete"
+    "confirmDelete": "Yes, delete",
+    "close": "Close"
   },
   "editor": {
     "notFound": "This trip does not exist or you do not have access to it.",
@@ -116,7 +117,19 @@
       "map": "Map",
       "plan": "Plan"
     },
-    "showInPlan": "Show in the plan"
+    "showInPlan": "Show in the plan",
+    "nameSuggestions": "Nearby:",
+    "nameSource": {
+      "place": "One of your places",
+      "venue": "Place on the map",
+      "address": "Address",
+      "area": "Town"
+    },
+    "rename": "Rename",
+    "nameStops_one": "Name {{count}} stop from nearby places",
+    "nameStops_other": "Name {{count}} stops from nearby places",
+    "namingStops": "Naming stops… {{done}}/{{total}}",
+    "namedStops": "{{named}} of {{total}} named. The rest have nothing named nearby; rename them by hand."
   },
   "search": {
     "placeholder": "Search places, businesses…",
@@ -301,7 +314,8 @@
     "moveDayTrip": "Move this day trip to another day",
     "empty": "Add stops to see the trip day by day.",
     "legsMissing_one": "{{count}} leg without route",
-    "legsMissing_other": "{{count}} legs without route"
+    "legsMissing_other": "{{count}} legs without route",
+    "stops": "Stops"
   },
   "replay": {
     "start": "Replay",
@@ -398,7 +412,7 @@
     "replay": {
       "title": "Replay",
       "about": "Saved on this device. Changes apply right away, also to a replay that is playing.",
-      "kmPerSecond": "Vehicle speed",
+      "kmPerSecond": "Main route speed",
       "kmPerSecondHelp": "Kilometres covered per second of replay. The speed menu in the replay player changes this too.",
       "closeZoom": "Close zoom",
       "closeZoomHelp": "How close the camera is at the start and end of each day. Higher is closer (11 ≈ a town, 7 ≈ a province).",
@@ -406,7 +420,11 @@
       "zoomOutHelp": "How far the camera pulls back in the middle of a day. 0% stays close, 100% fits the whole day, more goes further out.",
       "minZoom": "Farthest zoom",
       "minZoomHelp": "The camera never zooms out past this, even on very long days. Lower is farther.",
-      "noLimit": "no limit"
+      "noLimit": "no limit",
+      "dayTripKmPerSecond": "Day trip speed",
+      "dayTripKmPerSecondHelp": "Speed on day trips, which are usually short and local.",
+      "planePeak": "Flight top speed",
+      "planePeakHelp": "A flight starts and ends at the normal speed and speeds up to this many times faster halfway."
     }
   }
 }

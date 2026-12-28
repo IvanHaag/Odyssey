@@ -40,6 +40,7 @@ import {
 } from '../lib/api'
 import { bestInsertIndex, haversineKm } from '../lib/geo'
 import { reverseGeocode } from '../lib/geocode'
+import { looksLikeCoords, nameForSpot } from '../lib/stopNames'
 import { buildItinerary } from '../lib/itinerary'
 import { recomputeLeg, useLegSync } from '../lib/legSync'
 import { distanceSummary } from '../lib/summary'
@@ -308,20 +309,29 @@ function Editor({ trip }: { trip: Trip }) {
     return place
   }
 
+  // Stops still named by their coordinates (added when no geocoder could name them): name them in one go.
+  const unnamedStops = list.filter((s) => looksLikeCoords(s.name))
+  const [naming, setNaming] = useState<{ done: number; total: number; named: number; finished: boolean } | null>(null)
+  async function nameUnnamedStops() {
+    const todo = unnamedStops
+    let named = 0
+    setNaming({ done: 0, total: todo.length, named: 0, finished: false })
+    for (const [i, s] of todo.entries()) {
+      const found = await nameForSpot(s, i18n.resolvedLanguage ?? 'en', places.data ?? [])
+      if (found.named) {
+        await updateStop.mutateAsync({ id: s.id, name: found.name, ...(s.place_label ? {} : { place_label: found.label }) })
+        named++
+      }
+      setNaming({ done: i + 1, total: todo.length, named, finished: false })
+    }
+    setNaming({ done: todo.length, total: todo.length, named, finished: true })
+  }
+
   const error = addPlace.error ?? updatePlace.error ?? deletePlace.error ?? places.error ?? updateDayTrip.error ?? setLegRoute.error ?? addStop.error ?? updateStop.error ?? deleteStop.error ?? reorder.error ?? moveStop.error ?? createDayTrip.error ?? legs.error ?? dayTrips.error
 
   async function addFromMap(lng: number, lat: number) {
-    let name = `${lat.toFixed(4)}, ${lng.toFixed(4)}`
-    let label: string | null = null
-    try {
-      const place = await reverseGeocode(lng, lat, i18n.resolvedLanguage ?? 'en')
-      if (place) {
-        name = place.name
-        label = place.label
-      }
-    } catch {
-      // No geocoder yet (or it failed): keep the coordinates as the name; it can be renamed.
-    }
+    // Named after one of the trip's places or a place on the map there, else its address (coordinates if none).
+    const { name, label } = await nameForSpot({ lng, lat }, i18n.resolvedLanguage ?? 'en', places.data ?? [])
     const stop = await addStop.mutateAsync({ name, place_label: label, lng, lat })
     setSelectedId(stop.id)
     return stop
@@ -380,6 +390,16 @@ function Editor({ trip }: { trip: Trip }) {
             </div>
             <p className="text-xs text-slate-500">{t(tab === 'places' ? 'places.addHint' : 'editor.addStopHint')}</p>
             {error && <p className="text-sm text-red-600">{error.message}</p>}
+            {!replay && (naming && !naming.finished ? (
+              <p className="text-xs text-sky-700">{t('editor.namingStops', { done: naming.done, total: naming.total })}</p>
+            ) : unnamedStops.length > 0 ? (
+              <button type="button" onClick={() => void nameUnnamedStops()} className="text-xs text-sky-700 underline">
+                {t('editor.nameStops', { count: unnamedStops.length })}
+              </button>
+            ) : null)}
+            {naming?.finished && naming.named < naming.total && (
+              <p className="text-xs text-slate-500">{t('editor.namedStops', { named: naming.named, total: naming.total })}</p>
+            )}
             {routing.pending > 0 && <p className="text-xs text-sky-700">{t('editor.routingCount', { count: routing.pending })}</p>}
             {routing.unconfigured && <p className="text-xs text-amber-700">{t('editor.routingUnconfigured')}</p>}
             {routing.error && <p className="text-xs text-red-600">{t('editor.routingError', { message: routing.error })}</p>}
@@ -396,6 +416,8 @@ function Editor({ trip }: { trip: Trip }) {
                 editingLegId={legEdit?.legId ?? null}
                 places={placesOfDay}
                 onPlaceClick={(id) => selectPlace(id)}
+                onRename={replay ? undefined : (id, name) => updateStop.mutate({ id, name })}
+                savedPlaces={places.data}
               />
             )}
             {tab === 'places' && (
@@ -425,6 +447,7 @@ function Editor({ trip }: { trip: Trip }) {
                 onRetryLeg={(id) => void recomputeLeg(qc, trip.id, id)}
                 onEditLeg={(leg) => setLegEdit({ legId: leg.id, draft: null })}
                 editingLegId={legEdit?.legId ?? null}
+                places={places.data}
                 selectedId={selectedId}
                 onSelect={setSelectedId}
                 onReorder={(ids, dayTripId) => reorder.mutate({ ids, dayTripId })}

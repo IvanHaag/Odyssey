@@ -58,7 +58,8 @@
   "common": {
     "loading": "Cargando…",
     "cancel": "Cancelar",
-    "confirmDelete": "Sí, borrar"
+    "confirmDelete": "Sí, borrar",
+    "close": "Cerrar"
   },
   "editor": {
     "notFound": "Este viaje no existe o no tienes acceso.",
@@ -116,7 +117,19 @@
       "map": "Mapa",
       "plan": "Plan"
     },
-    "showInPlan": "Ver en el plan"
+    "showInPlan": "Ver en el plan",
+    "nameSuggestions": "Cerca:",
+    "nameSource": {
+      "place": "Uno de tus lugares",
+      "venue": "Lugar en el mapa",
+      "address": "Dirección",
+      "area": "Localidad"
+    },
+    "rename": "Renombrar",
+    "nameStops_one": "Nombrar {{count}} parada con lugares cercanos",
+    "nameStops_other": "Nombrar {{count}} paradas con lugares cercanos",
+    "namingStops": "Nombrando paradas… {{done}}/{{total}}",
+    "namedStops": "{{named}} de {{total}} con nombre. El resto no tiene nada con nombre cerca; renómbralas a mano."
   },
   "search": {
     "placeholder": "Buscar lugares, comercios…",
@@ -301,7 +314,8 @@
     "moveDayTrip": "Mover esta excursión a otro día",
     "empty": "Agregá paradas para ver el viaje día por día.",
     "legsMissing_one": "{{count}} tramo sin ruta",
-    "legsMissing_other": "{{count}} tramos sin ruta"
+    "legsMissing_other": "{{count}} tramos sin ruta",
+    "stops": "Paradas"
   },
   "replay": {
     "start": "Repetir",
@@ -398,7 +412,7 @@
     "replay": {
       "title": "Repetición",
       "about": "Se guarda en este dispositivo. Los cambios se aplican al instante, también a una repetición en curso.",
-      "kmPerSecond": "Velocidad del vehículo",
+      "kmPerSecond": "Velocidad en la ruta principal",
       "kmPerSecondHelp": "Kilómetros recorridos por segundo de repetición. El menú de velocidad del reproductor también lo cambia.",
       "closeZoom": "Zoom cercano",
       "closeZoomHelp": "Qué tan cerca está la cámara al empezar y terminar cada día. Más alto es más cerca (11 ≈ una ciudad, 7 ≈ una provincia).",
@@ -406,7 +420,11 @@
       "zoomOutHelp": "Cuánto se aleja la cámara a mitad del día. 0% se queda cerca, 100% muestra el día entero, más se aleja aún más.",
       "minZoom": "Zoom más lejano",
       "minZoomHelp": "La cámara nunca se aleja más que esto, aunque el día sea muy largo. Más bajo es más lejos.",
-      "noLimit": "sin límite"
+      "noLimit": "sin límite",
+      "dayTripKmPerSecond": "Velocidad en excursiones",
+      "dayTripKmPerSecondHelp": "Velocidad en las excursiones, que suelen ser cortas y cercanas.",
+      "planePeak": "Velocidad máxima en vuelos",
+      "planePeakHelp": "Un vuelo empieza y termina a la velocidad normal y a mitad de camino va esta cantidad de veces más rápido."
     }
   }
 }

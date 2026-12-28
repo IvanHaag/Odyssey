@@ -20,7 +20,8 @@ import { formatDuration, formatKm } from '../lib/format'
 import { haversineKm } from '../lib/geo'
 import { buildItinerary, pairKey } from '../lib/itinerary'
 import { TransportIcon } from './LegRouteEditor'
-import type { DayTrip, Leg, Stop } from '../lib/types'
+import type { DayTrip, Leg, Stop, Place } from '../lib/types'
+import { StopNameField } from './StopNameField'
 
 type Props = {
   stops: Stop[]
@@ -39,6 +40,8 @@ type Props = {
   /** Open the route options of a leg. */
   onEditLeg?: (leg: Leg) => void
   editingLegId?: string | null
+  /** The trip's saved places: they suggest names for the stops next to them. */
+  places?: Pick<Place, 'name' | 'lng' | 'lat'>[]
 }
 
 const NEW_DAY_TRIP = 'new-day-trip:'
@@ -340,7 +343,7 @@ type RowProps = Props & {
   dayTripSummary?: string | null
 }
 
-function StopRow({ stop, label, role, main, selected, onSelect, onUpdate, onDelete, onMove, onCreateDayTrip, groupToggle, dayTripSummary }: RowProps) {
+function StopRow({ stop, label, role, main, selected, onSelect, onUpdate, onDelete, onMove, onCreateDayTrip, groupToggle, dayTripSummary, places }: RowProps) {
   const { t } = useTranslation()
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: stop.id })
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -379,17 +382,7 @@ function StopRow({ stop, label, role, main, selected, onSelect, onUpdate, onDele
 
       {selected && (
         <div className="space-y-2 border-t bg-slate-50 px-3 py-3 text-sm">
-          <label className="block">
-            <span className="text-xs text-slate-500">{t('editor.stopName')}</span>
-            <input
-              defaultValue={stop.name}
-              onBlur={(e) => {
-                const name = e.target.value.trim()
-                if (name && name !== stop.name) onUpdate({ id: stop.id, name })
-              }}
-              className="mt-0.5 w-full rounded border border-slate-300 px-2 py-1"
-            />
-          </label>
+          <StopNameField key={stop.name} stop={stop} places={places} onRename={(name) => onUpdate({ id: stop.id, name })} />
           <div className="flex items-center gap-3">
             <label className="flex items-center gap-2">
               <input

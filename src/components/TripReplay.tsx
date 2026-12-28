@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Layer, Marker, Source, useMap } from 'react-map-gl/maplibre'
 import { LngLat, Marker as MlMarker, type ExpressionSpecification } from 'maplibre-gl'
 import { bounds } from '../lib/geo'
-import { dayDuration, dayLineKm, dayPointAt, replayFrame, type Replay, type ReplayDay, type ReplayFrame } from '../lib/replay'
+import { dayDuration, dayLineKm, dayPointAt, replayFrame, type Replay, type ReplaySpeeds, type ReplayDay, type ReplayFrame } from '../lib/replay'
 import { setReplaySettings, useReplaySettings } from '../lib/replaySettings'
 import { TRANSPORT_EMOJI } from '../lib/transport'
 
@@ -138,8 +138,9 @@ export function TripReplay({ replay, stops, controlsHost, onDay, onClose }: Prop
   const [position, setPosition] = useState(0)
   const [playing, setPlaying] = useState(true)
   // Speed and zoom come from Settings (kept on this device) and apply live.
-  const { kmPerSecond, closeZoom, zoomOut, minZoom } = useReplaySettings()
-  const speeds = SPEEDS.includes(kmPerSecond) ? SPEEDS : [...SPEEDS, kmPerSecond].sort((a, b) => a - b)
+  const { kmPerSecond, dayTripKmPerSecond, planePeak, closeZoom, zoomOut, minZoom } = useReplaySettings()
+  const speeds = useMemo<ReplaySpeeds>(() => ({ main: kmPerSecond, day: dayTripKmPerSecond, planePeak }), [kmPerSecond, dayTripKmPerSecond, planePeak])
+  const speedOptions = SPEEDS.includes(kmPerSecond) ? SPEEDS : [...SPEEDS, kmPerSecond].sort((a, b) => a - b)
 
   // The clock: advances `position` (in days) by real time, each day lasting its own share of seconds.
   useEffect(() => {
@@ -150,7 +151,7 @@ export function TripReplay({ replay, stops, controlsHost, onDay, onClose }: Prop
       const dt = Math.min(0.1, (now - last) / 1000)
       last = now
       setPosition((p) => {
-        const next = p + dt / dayDuration(replay, Math.min(n - 1, Math.floor(p)), kmPerSecond)
+        const next = p + dt / dayDuration(replay, Math.min(n - 1, Math.floor(p)), speeds)
         if (next >= n) {
           setPlaying(false)
           return n
@@ -161,9 +162,9 @@ export function TripReplay({ replay, stops, controlsHost, onDay, onClose }: Prop
     }
     frame = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(frame)
-  }, [playing, replay, n, kmPerSecond])
+  }, [playing, replay, n, speeds])
 
-  const f = replayFrame(replay, position, kmPerSecond)
+  const f = replayFrame(replay, position, speeds)
   const day = replay.days[f.dayIndex]
 
   // Camera, per day: close in on the start, pull back to the whole day by the middle of the drive, and close
@@ -411,7 +412,7 @@ export function TripReplay({ replay, stops, controlsHost, onDay, onClose }: Prop
           title={t('replay.speed')}
           className="shrink-0 rounded border border-slate-300 bg-surface px-1 py-1 text-xs"
         >
-          {speeds.map((s) => (
+          {speedOptions.map((s) => (
             <option key={s} value={s}>
               {t('replay.kmPerSecond', { n: s })}
             </option>

@@ -1,4 +1,4 @@
-import { reverseGeocode } from './geocode'
+import { coordsName, nameForSpot } from './stopNames'
 import type { Plan, Track } from './importer'
 import { supabase } from './supabase'
 
@@ -35,18 +35,11 @@ export async function saveImport(o: SaveOptions) {
   o.onProgress('names', 0, unnamed.length)
   for (const s of unnamed) {
     const typed = s.type ? o.typeName(s.type) : null
-    let name = typed ?? `${s.lat.toFixed(4)}, ${s.lng.toFixed(4)}`
+    let name = typed ?? coordsName(s.lng, s.lat)
     let label: string | null = null
     if (!typed) {
-      try {
-        const place = await reverseGeocode(s.lng, s.lat, o.lang)
-        if (place) {
-          name = place.name
-          label = place.label
-        }
-      } catch {
-        // No geocoder: keep the coordinates, they can be renamed.
-      }
+      // A place of interest there (hotel, park…) names it, else its address; coordinates if nothing does.
+      ;({ name, label } = await nameForSpot(s, o.lang))
     }
     names.set(s.id, { name, label })
     o.onProgress('names', ++done, unnamed.length)

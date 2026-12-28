@@ -1,9 +1,11 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { DayPlan } from '../lib/days'
 import { formatDuration, formatKm } from '../lib/format'
 import { pairKey } from '../lib/itinerary'
 import { PLACE_ICONS, placeCategory } from '../lib/places'
 import { TransportIcon } from './LegRouteEditor'
+import { StopNameField } from './StopNameField'
 import type { Leg, Place } from '../lib/types'
 
 type Props = {
@@ -20,6 +22,10 @@ type Props = {
   /** Places of interest per day number. */
   places?: Map<number, Pick<Place, 'id' | 'name' | 'category'>[]>
   onPlaceClick?: (id: string) => void
+  /** Rename a stop (from the selected day's list of stops). */
+  onRename?: (stopId: string, name: string) => void
+  /** The trip's saved places: they suggest names for the stops next to them. */
+  savedPlaces?: Pick<Place, 'name' | 'lng' | 'lat'>[]
 }
 
 /** Distance and driving time over a day's legs; `missing` counts legs without a route yet. */
@@ -39,6 +45,12 @@ function dayTotals(day: DayPlan, legs: Leg[]) {
   return { distance, duration, missing }
 }
 
+/** The stops seen on a day, in order, once each: where it starts, passes, ends, and its day trips. */
+function dayStops(day: DayPlan) {
+  const all = [day.from, ...day.via, day.to, ...day.dayTrips.flatMap((d) => d.stops)].filter((s): s is DayPlan['to'] => s != null)
+  return all.filter((s, i) => all.findIndex((x) => x.id === s.id) === i)
+}
+
 function Badge({ label, dayTrip }: { label: string; dayTrip?: boolean }) {
   return (
     <span
@@ -51,7 +63,8 @@ function Badge({ label, dayTrip }: { label: string; dayTrip?: boolean }) {
   )
 }
 
-export function DayList({ days, legs, labels, selectedDay, onSelectDay, onNights, onDayTripDay, onEditLeg, editingLegId, places, onPlaceClick }: Props) {
+export function DayList({ days, legs, labels, selectedDay, onSelectDay, onNights, onDayTripDay, onEditLeg, editingLegId, places, onPlaceClick, onRename, savedPlaces }: Props) {
+  const [renaming, setRenaming] = useState<string | null>(null)
   const { t, i18n } = useTranslation()
   const lang = i18n.resolvedLanguage
   const dateFmt = new Intl.DateTimeFormat(lang, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
@@ -154,6 +167,34 @@ export function DayList({ days, legs, labels, selectedDay, onSelectDay, onNights
                   </button>
                 ))}
               </p>
+            )}
+
+            {selected && onRename && (
+              <div className="mt-2 border-t pt-2" onClick={(e) => e.stopPropagation()}>
+                <p className="mb-1 text-xs font-medium uppercase tracking-wide text-slate-500">{t('days.stops')}</p>
+                <ul className="space-y-1">
+                  {dayStops(day).map((s) => (
+                    <li key={s.id} className="text-xs">
+                      <div className="flex items-center gap-1.5">
+                        <Badge label={labels.get(s.id) ?? ''} dayTrip={Boolean(s.day_trip_id)} />
+                        <span className="min-w-0 flex-1 truncate">{s.name}</span>
+                        <button
+                          type="button"
+                          onClick={() => setRenaming(renaming === s.id ? null : s.id)}
+                          className="shrink-0 text-sky-700 hover:underline"
+                        >
+                          {renaming === s.id ? t('common.close') : t('editor.rename')}
+                        </button>
+                      </div>
+                      {renaming === s.id && (
+                        <div className="mt-1 rounded bg-slate-50 p-2">
+                          <StopNameField key={s.name} stop={s} places={savedPlaces} autoFocus onRename={(name) => onRename(s.id, name)} />
+                        </div>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
             )}
 
             {selected && onEditLeg && day.pairs.length > 0 && (

@@ -35,6 +35,8 @@ export function SettingsPage() {
             </button>
           </div>
           <Slider field="kmPerSecond" value={s.kmPerSecond} show={(v) => t('replay.kmPerSecond', { n: v })} />
+          <Slider field="dayTripKmPerSecond" value={s.dayTripKmPerSecond} show={(v) => t('replay.kmPerSecond', { n: v })} />
+          <Slider field="planePeak" value={s.planePeak} show={(v) => `×${v}`} />
           <Slider field="closeZoom" value={s.closeZoom} show={(v) => v.toFixed(1)} />
           <Slider field="zoomOut" value={s.zoomOut} show={(v) => `${Math.round(v * 100)}%`} />
           <Slider field="minZoom" value={s.minZoom} show={(v) => (v === 0 ? t('settings.replay.noLimit') : v.toFixed(1))} />

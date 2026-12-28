@@ -3,8 +3,16 @@ import { haversineKm, simplifyLine } from './geo'
 import { pairKey } from './itinerary'
 import type { Transport } from './types'
 
-/** Speed of the trace at normal speed, in km of the trip per second. */
-export const REPLAY_KM_PER_SECOND = 40
+/** How fast the replay moves, in km of the trip per second of replay. */
+export type ReplaySpeeds = {
+  /** Legs of the main route. */
+  main: number
+  /** Day-trip legs. */
+  day: number
+  /** A flight starts and ends at its leg's speed and reaches this multiple of it halfway. */
+  planePeak: number
+}
+export const REPLAY_SPEEDS: ReplaySpeeds = { main: 40, day: 20, planePeak: 2 }
 /** Seconds before the trace starts (the camera moves to the day) and after it ends (a pause). */
 const LEAD_S = 0.8
 const HOLD_S = 1.2
@@ -78,7 +86,7 @@ export function buildReplay(days: DayPlan[], legs: LegLike[]): Replay {
       own.push({ fromId: p.from.id, toId: p.to.id, kind: p.kind, transport: leg?.transport ?? 'car', coords, cum, km, kmBefore: odometer, t0: 0, t1: 0 })
       odometer += km
     }
-    // Time within the day is shared by distance, so the "car" keeps one speed all day.
+    // Each segment's share of the day's distance (the timing per leg's speed is in profileOf).
     const dayKm = own.reduce((s, x) => s + x.km, 0)
     let acc = 0
     for (const s of own) {
@@ -189,11 +197,60 @@ function cutAt(seg: ReplaySegment, km: number): { coords: number[][]; point: [nu
   return { coords: [...coords.slice(0, lo + 1), point], point }
 }
 
-/** How long a day lasts, in seconds: a lead, the drive at `kmPerSecond`, and a pause. */
-export function dayTiming(day: ReplayDay | undefined, kmPerSecond: number) {
+/** Steps a flight is cut into to follow its changing speed. */
+const PLANE_STEPS = 48
+
+/**
+ * The day's drive as a table of (seconds, share of the day drawn), at the speed of each leg: day-trip legs at
+ * their own speed, flights speeding up to `planePeak` times it halfway and slowing down again.
+ */
+type Profile = { times: number[]; draws: number[]; total: number }
+const profiles = new WeakMap<ReplayDay, { key: string; profile: Profile }>()
+
+function profileOf(day: ReplayDay, speeds: ReplaySpeeds): Profile {
+  const key = `${speeds.main}|${speeds.day}|${speeds.planePeak}`
+  const cached = profiles.get(day)
+  if (cached?.key === key) return cached.profile
+  const times = [0]
+  const draws = [0]
+  let t = 0
+  for (const s of day.segments) {
+    const base = Math.max(0.1, s.kind === 'day' ? speeds.day : speeds.main)
+    const steps = s.transport === 'plane' ? PLANE_STEPS : 1
+    for (let i = 0; i < steps; i++) {
+      // Speed at the middle of the step: 1 at the ends, planePeak in the middle (a sine in between).
+      const boost = s.transport === 'plane' ? 1 + (Math.max(1, speeds.planePeak) - 1) * Math.sin(Math.PI * ((i + 0.5) / steps)) : 1
+      t += s.km / steps / (base * boost)
+      times.push(t)
+      draws.push(s.t0 + ((s.t1 - s.t0) * (i + 1)) / steps)
+    }
+  }
+  const profile = { times, draws, total: t }
+  profiles.set(day, { key, profile })
+  return profile
+}
+
+/** Share of the day drawn after `sec` seconds of steady driving. */
+function drawAtTime(p: Profile, sec: number) {
+  const { times, draws } = p
+  if (sec <= 0) return 0
+  if (sec >= p.total) return 1
+  let lo = 0
+  let hi = times.length - 1
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1
+    if (times[mid] <= sec) lo = mid
+    else hi = mid
+  }
+  const f = (sec - times[lo]) / (times[hi] - times[lo] || 1)
+  return draws[lo] + (draws[hi] - draws[lo]) * f
+}
+
+/** How long a day lasts, in seconds: a lead, the drive at each leg's speed, and a pause. */
+export function dayTiming(day: ReplayDay | undefined, speeds: ReplaySpeeds) {
   if (!day || day.segments.length === 0) return { lead: 0, draw: 0, hold: FREE_DAY_S, total: FREE_DAY_S }
-  // The ramps at each end take RAMP_S in all, so the steady part runs at exactly kmPerSecond.
-  const draw = Math.max(MIN_DRAW_S, day.km / kmPerSecond + RAMP_S)
+  // The ramps at each end take RAMP_S in all, so the steady part runs at exactly the chosen speeds.
+  const draw = Math.max(MIN_DRAW_S, profileOf(day, speeds).total + RAMP_S)
   return { lead: LEAD_S, draw, hold: HOLD_S, total: LEAD_S + draw + HOLD_S }
 }
 
@@ -211,9 +268,9 @@ function ramp(t: number, r: number) {
 
 /**
  * The replay at a position measured in days: 2.5 is halfway through the third day. After a short lead (for
- * the camera) the trace moves at `kmPerSecond`, easing in and out, then pauses.
+ * the camera) the trace moves at each leg's speed, easing in and out, then pauses.
  */
-export function replayFrame(replay: Replay, position: number, kmPerSecond = REPLAY_KM_PER_SECOND): ReplayFrame {
+export function replayFrame(replay: Replay, position: number, speeds: ReplaySpeeds = REPLAY_SPEEDS): ReplayFrame {
   const n = replay.days.length
   const reached = new Set<string>()
   const reachedToday = new Set<string>()
@@ -233,9 +290,13 @@ export function replayFrame(replay: Replay, position: number, kmPerSecond = REPL
   }
   if (day.plan.from) reached.add(day.plan.from.id)
 
-  const timing = dayTiming(day, kmPerSecond)
+  const timing = dayTiming(day, speeds)
   const drawT = timing.draw > 0 ? Math.min(1, Math.max(0, (dayProgress * timing.total - timing.lead) / timing.draw)) : 1
-  const draw = ramp(drawT, Math.min(0.5, RAMP_S / (timing.draw || 1)))
+  // Eased time, then the distance covered by then at each leg's speed.
+  const eased = ramp(drawT, Math.min(0.5, RAMP_S / (timing.draw || 1)))
+  // (A short hop stretched to MIN_DRAW_S keeps the same relative speeds.)
+  const profile = profileOf(day, speeds)
+  const draw = day.segments.length && profile.total > 0 ? drawAtTime(profile, eased * profile.total) : eased
   let doneCount = day.firstSegment
   let head: ReplayFrame['head'] = null
   let point: ReplayFrame['point'] = null
@@ -282,5 +343,5 @@ function lastKm(replay: Replay, dayIndex: number) {
   return 0
 }
 
-/** Seconds the given day lasts at `kmPerSecond`. */
-export const dayDuration = (replay: Replay, dayIndex: number, kmPerSecond: number) => dayTiming(replay.days[dayIndex], kmPerSecond).total
+/** Seconds the given day lasts at these speeds. */
+export const dayDuration = (replay: Replay, dayIndex: number, speeds: ReplaySpeeds) => dayTiming(replay.days[dayIndex], speeds).total

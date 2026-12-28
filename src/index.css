@@ -72,6 +72,10 @@
 html, body, #root { height: 100%; }
 /* Phones: the visible height, without the browser bars. */
 #root { height: 100dvh; }
+/* Lines without a colour of their own (border-t, divide-y…) use the design's line colour, not the text colour. */
+@layer base {
+  *, ::before, ::after, ::backdrop { border-color: var(--color-slate-200); }
+}
 * { scrollbar-width: thin; scrollbar-color: var(--color-slate-300) transparent; }
 body { font-family: var(--font-sans); background: var(--color-slate-50); color: var(--color-slate-800); -webkit-font-smoothing: antialiased; }
 /* iOS zooms into inputs with text under 16px; keep them at 16px on touch screens. */

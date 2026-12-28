@@ -42,8 +42,8 @@ export function TripsPage() {
       <AppHeader />
       {/* Phones: the map on top, the list below; from md up, side by side. */}
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-        <aside className="order-2 flex min-h-0 w-full flex-1 flex-col gap-4 overflow-y-auto border-t bg-slate-50 p-4 md:order-1 md:w-96 md:flex-none md:border-r md:border-t-0">
-          <h2 className="font-medium">{t('trips.title')}</h2>
+        <aside className="sidebar order-2 z-10 flex min-h-0 w-full flex-1 flex-col gap-4 overflow-y-auto p-4 md:order-1 md:w-96 md:flex-none md:p-6">
+          <h2 className="trip-title !text-[26px]">{t('trips.title')}</h2>
 
           {groups.isSuccess && !group ? (
             <CreateGroup />
@@ -54,11 +54,11 @@ export function TripsPage() {
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder={t('trips.newPlaceholder')}
                 maxLength={120}
-                className="min-w-0 flex-1 rounded border border-slate-300 px-3 py-2 text-sm"
+                className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-surface px-3 py-2 text-sm"
               />
               <button
                 disabled={!title.trim() || !group || createTrip.isPending}
-                className="rounded bg-sky-700 px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
+                className="rounded-lg bg-sky-700 px-3 py-2 text-sm font-semibold text-white hover:bg-sky-800 disabled:opacity-50"
               >
                 {t('trips.new')}
               </button>
@@ -92,10 +92,10 @@ function TripCard({ trip, color }: { trip: TripWithStops; color: string }) {
 
   return (
     <li>
-      <Link to={`/trips/${trip.id}`} className="block rounded-lg border bg-surface p-3 shadow-sm hover:border-sky-400">
+      <Link to={`/trips/${trip.id}`} className="card card-hover block p-3">
         <div className="flex items-center gap-2">
           <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: color }} />
-          <span className="truncate font-medium">{trip.title}</span>
+          <span className="truncate font-serif text-[17px] font-semibold">{trip.title}</span>
         </div>
         {dates && <p className="mt-1 text-xs text-slate-500">{dates}</p>}
         <p className="mt-1 text-xs text-slate-600">

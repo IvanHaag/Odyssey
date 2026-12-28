@@ -41,6 +41,7 @@ import {
 import { bestInsertIndex, haversineKm } from '../lib/geo'
 import { reverseGeocode } from '../lib/geocode'
 import { looksLikeCoords, nameForSpot } from '../lib/stopNames'
+import { HIGHLIGHT_COLOR } from '../lib/palette'
 import { buildItinerary } from '../lib/itinerary'
 import { recomputeLeg, useLegSync } from '../lib/legSync'
 import { distanceSummary } from '../lib/summary'
@@ -340,55 +341,61 @@ function Editor({ trip }: { trip: Trip }) {
   return (
     <div className="flex h-full flex-col">
       <AppHeader>
-        <span className="text-slate-300">/</span>
-        <Link to="/" className="text-sm text-slate-600 hover:underline">{t('nav.trips')}</Link>
+        <Link to="/" className="hover:underline">{t('nav.trips')}</Link>
+        <span className="opacity-60">/</span>
+        <strong className="crumb-current truncate">{trip.title}</strong>
       </AppHeader>
-      <div className="flex border-b bg-surface md:hidden">
+      <div className="mobile-switch grid h-11 grid-cols-2 gap-[5px] px-2 py-[5px] md:hidden">
         {(['map', 'plan'] as const).map((v) => (
           <button
             key={v}
             type="button"
             onClick={() => (v === 'map' ? showMap(() => fitDay(selectedDay)) : setMobileView('plan'))}
-            className={`flex-1 border-b-2 py-2 text-sm font-medium ${mobileView === v ? 'border-sky-700 text-sky-800' : 'border-transparent text-slate-500'}`}
+            className={`rounded-[7px] text-[13px] font-semibold ${mobileView === v ? 'bg-sky-100 text-sky-700' : 'text-slate-500'}`}
           >
             {t(`editor.view.${v}`)}
           </button>
         ))}
       </div>
       <div className="flex min-h-0 flex-1">
-        <aside className={`${mobileView === 'plan' ? 'flex' : 'hidden'} w-full flex-col gap-4 overflow-y-auto bg-slate-50 p-4 md:flex md:w-[26rem] md:border-r`}>
-          <TripDetails trip={trip} />
-          <div className="flex items-start justify-between gap-2">
-          <p className="text-xs text-slate-600">
-            {[t('trips.stopsCount', { count: list.length }), t('trips.nightsCount', { count: nights }), distanceText]
-              .filter(Boolean)
-              .join(' · ')}
-          </p>
+        <aside className={`sidebar z-10 ${mobileView === 'plan' ? 'flex' : 'hidden'} w-full min-w-0 flex-col overflow-y-auto md:flex md:w-[clamp(380px,31vw,430px)] md:shrink-0`}>
+          <div className="trip-header px-[18px] pb-[14px] pt-[17px] md:px-6 md:pb-[17px] md:pt-6">
+            <TripDetails trip={trip} />
+          </div>
+          <div className="summary-row flex items-center justify-between gap-2.5 px-[18px] py-[11px] md:px-6">
+            <p className="text-[11px] text-slate-500">
+              {[t('trips.stopsCount', { count: list.length }), t('trips.nightsCount', { count: nights }), distanceText]
+                .filter(Boolean)
+                .join(' · ')}
+            </p>
             <button
               type="button"
               disabled={days.length === 0 || Boolean(replay)}
               onClick={startReplay}
-              className="shrink-0 rounded bg-sky-700 px-2.5 py-1 text-xs font-medium text-white hover:bg-sky-800 disabled:opacity-40"
+              className="flex shrink-0 items-center gap-[5px] rounded-[7px] bg-sky-700 px-[11px] py-1.5 text-[11px] font-semibold text-white hover:bg-sky-800 disabled:opacity-40"
             >
               ▶ {t('replay.start')}
             </button>
           </div>
 
-          <section className="space-y-2">
-            <div className="flex items-center gap-1 border-b">
-              {(['days', 'stops', 'places'] as const).map((k) => (
-                <button
-                  key={k}
-                  type="button"
-                  onClick={() => setTab(k)}
-                  className={`-mb-px border-b-2 px-3 py-1.5 text-sm font-medium ${tab === k ? 'border-sky-700 text-sky-800' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
-                >
-                  {t(`editor.tab.${k}`)}
-                  {k === 'places' && placeRows.length > 0 && <span className="ml-1 text-xs text-slate-400">{placeRows.length}</span>}
-                </button>
-              ))}
-            </div>
-            <p className="text-xs text-slate-500">{t(tab === 'places' ? 'places.addHint' : 'editor.addStopHint')}</p>
+          <div className="tab-bar flex h-[47px] shrink-0 items-stretch gap-[22px] border-b border-slate-200 px-4 md:px-5">
+            {(['days', 'stops', 'places'] as const).map((k) => (
+              <button
+                key={k}
+                type="button"
+                onClick={() => setTab(k)}
+                className={`relative px-[3px] text-[13px] font-semibold ${tab === k ? 'text-sky-700 after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:rounded-t-sm after:bg-sky-600' : 'text-slate-500 hover:text-slate-800'}`}
+              >
+                {t(`editor.tab.${k}`)}
+                {k === 'places' && placeRows.length > 0 && (
+                  <span className="ml-[5px] inline-grid h-[17px] min-w-[17px] place-items-center rounded-[9px] bg-slate-100 text-[10px]">{placeRows.length}</span>
+                )}
+              </button>
+            ))}
+          </div>
+
+          <section className="space-y-2 px-3 pb-6 pt-[13px] md:px-4 md:pb-[30px] md:pt-4">
+            <p className="px-1.5 text-xs text-slate-500">{t(tab === 'places' ? 'places.addHint' : 'editor.addStopHint')}</p>
             {error && <p className="text-sm text-red-600">{error.message}</p>}
             {!replay && (naming && !naming.finished ? (
               <p className="text-xs text-sky-700">{t('editor.namingStops', { done: naming.done, total: naming.total })}</p>
@@ -460,12 +467,13 @@ function Editor({ trip }: { trip: Trip }) {
                 }}
               />
               )}
+            <div className="space-y-3 px-1.5 pt-4">
+              <Link to={`/trips/${trip.id}/import`} className="block text-sm text-sky-700 hover:underline">
+                ⇪ {t('import.link')}
+              </Link>
+              <DeleteTrip tripId={trip.id} onDeleted={() => navigate('/')} />
+            </div>
           </section>
-
-          <Link to={`/trips/${trip.id}/import`} className="text-sm text-sky-700 hover:underline">
-            ⇪ {t('import.link')}
-          </Link>
-          <DeleteTrip tripId={trip.id} onDeleted={() => navigate('/')} />
         </aside>
         <div className={`${mobileView === 'map' ? 'block' : 'hidden'} relative min-w-0 flex-1 md:block`}>
           <TripMap
@@ -520,7 +528,7 @@ function Editor({ trip }: { trip: Trip }) {
             )}
             {!replay && dayPlan && dayPaths.length > 0 && (
               <Source id="day-highlight" type="geojson" data={{ type: 'Feature', properties: {}, geometry: { type: 'MultiLineString', coordinates: dayPaths } }}>
-                <Layer id="day-highlight" type="line" layout={{ 'line-join': 'round', 'line-cap': 'round' }} paint={{ 'line-color': '#f59e0b', 'line-width': 9, 'line-opacity': 0.45 }} />
+                <Layer id="day-highlight" type="line" layout={{ 'line-join': 'round', 'line-cap': 'round' }} paint={{ 'line-color': HIGHLIGHT_COLOR, 'line-width': 10, 'line-opacity': 0.55 }} />
               </Source>
             )}
             {!replay && edit && <LegDraftLayer edit={edit} onChange={(draft) => setLegEdit({ legId: edit.leg.id, draft })} />}
@@ -764,43 +772,44 @@ function TripDetails({ trip }: { trip: Trip }) {
   }
 
   return (
-    <section className="space-y-2">
+    <section>
       <input
         key={`title-${trip.updated_at}`}
         defaultValue={trip.title}
         onBlur={(e) => save('title', e.target.value)}
         aria-label={t('editor.tripTitle')}
         maxLength={120}
-        className="w-full rounded border border-transparent bg-transparent px-1 text-xl font-semibold hover:border-slate-300 focus:border-slate-300 focus:bg-surface"
+        className="trip-title -ml-[5px] w-full min-w-0 rounded-[7px] border border-transparent bg-transparent px-1 hover:border-slate-200 focus:border-sky-600 focus:bg-surface focus:outline-none"
       />
-      <div className="flex gap-2 text-sm">
-        <label className="flex-1">
-          <span className="text-xs text-slate-500">{t('editor.startDate')}</span>
-          <input
-            type="date"
-            defaultValue={trip.start_date ?? ''}
-            onChange={(e) => save('start_date', e.target.value)}
-            className="mt-0.5 w-full rounded border border-slate-300 px-2 py-1"
-          />
-        </label>
-        <label className="flex-1">
-          <span className="text-xs text-slate-500">{t('editor.endDate')}</span>
-          <input
-            type="date"
-            defaultValue={trip.end_date ?? ''}
-            min={trip.start_date ?? undefined}
-            onChange={(e) => save('end_date', e.target.value)}
-            className="mt-0.5 w-full rounded border border-slate-300 px-2 py-1"
-          />
-        </label>
-      </div>
       <textarea
         defaultValue={trip.description ?? ''}
         onBlur={(e) => save('description', e.target.value)}
         placeholder={t('editor.description')}
         rows={2}
-        className="w-full rounded border border-slate-300 px-2 py-1 text-sm"
+        className="mt-1 w-full resize-none rounded-[7px] border border-transparent bg-transparent px-1 text-[13px] text-slate-500 hover:border-slate-300 focus:border-sky-600 focus:bg-surface focus:text-slate-800 focus:outline-none"
       />
+      <div className="mt-3 flex items-end gap-3 text-sm">
+        <label className="flex-1">
+          <span className="block text-[9px] font-bold uppercase tracking-[.12em] text-slate-400">{t('editor.startDate')}</span>
+          <input
+            type="date"
+            defaultValue={trip.start_date ?? ''}
+            onChange={(e) => save('start_date', e.target.value)}
+            className="mt-1 w-full rounded-lg border border-slate-200 bg-surface px-[9px] py-[7px] text-[12px]"
+          />
+        </label>
+        <label className="flex-1">
+          <span className="block text-[9px] font-bold uppercase tracking-[.12em] text-slate-400">{t('editor.endDate')}</span>
+          <input
+            type="date"
+            defaultValue={trip.end_date ?? ''}
+            min={trip.start_date ?? undefined}
+            onChange={(e) => save('end_date', e.target.value)}
+            className="mt-1 w-full rounded-lg border border-slate-200 bg-surface px-[9px] py-[7px] text-[12px]"
+          />
+        </label>
+      </div>
+      
       {update.error && <p className="text-sm text-red-600">{update.error.message}</p>}
     </section>
   )

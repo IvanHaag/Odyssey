@@ -5,62 +5,147 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  /* Panels, cards and inputs. White in light mode, dark slate in dark mode. */
-  --color-surface: #ffffff;
+  /* Fonts of the design: DM Sans for text, Newsreader for titles, DM Mono for stop numbers. */
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Newsreader", ui-serif, Georgia, serif;
+  --font-mono: "DM Mono", ui-monospace, monospace;
+
+  /* Panels, cards and inputs. */
+  --color-surface: #f1f8fc;
+
+  /*
+   * The design's palette (Figma "Odyssey"), put in place of Tailwind's own scales so every existing class follows
+   * it: slate = blue-grey ink, lines and paper; sky = the primary blue; teal = day trips; amber = the selection;
+   * red = danger. Ranks keep their role (50 lightest background … 900 darkest text).
+   */
+  --color-slate-50: #e8f2f8;
+  --color-slate-100: #d6e8f3;
+  --color-slate-200: #c7dce9;
+  --color-slate-300: #a9c7d9;
+  --color-slate-400: #92a2ad;
+  --color-slate-500: #667885;
+  --color-slate-600: #556774;
+  --color-slate-700: #3d4f5c;
+  --color-slate-800: #22313d;
+  --color-slate-900: #18242e;
+  --color-sky-50: #eef7fd;
+  --color-sky-100: #dceefa;
+  --color-sky-200: #bcdcf2;
+  --color-sky-300: #8cc2e6;
+  --color-sky-400: #55a2d6;
+  --color-sky-500: #3a90c9;
+  --color-sky-600: #287fbd;
+  --color-sky-700: #175f95;
+  --color-sky-800: #134f7c;
+  --color-sky-900: #103f63;
+  --color-teal-50: #e7f6f7;
+  --color-teal-100: #d4f0f1;
+  --color-teal-200: #a9dfe3;
+  --color-teal-300: #6fc6cd;
+  --color-teal-400: #35a9b5;
+  --color-teal-500: #168d9d;
+  --color-teal-600: #168d9d;
+  --color-teal-700: #11717e;
+  --color-teal-800: #0d5a64;
+  --color-amber-50: #fbf3e4;
+  --color-amber-100: #f8e7c8;
+  --color-amber-200: #f1d29f;
+  --color-amber-300: #e8b86f;
+  --color-amber-400: #d89232;
+  --color-amber-500: #c98420;
+  --color-amber-600: #b06f16;
+  --color-amber-700: #925a12;
+  --color-amber-800: #764810;
+  --color-amber-900: #5c380d;
+  --color-red-50: #f8e9e6;
+  --color-red-100: #f1d3ce;
+  --color-red-500: #c85a4d;
+  --color-red-600: #b84e42;
+  --color-red-700: #9a3f35;
+  --color-indigo-700: #963b2c;
 }
 
 html, body, #root { height: 100%; }
 /* Phones: the visible height, without the browser bars. */
 #root { height: 100dvh; }
+body { font-family: var(--font-sans); background: var(--color-slate-50); color: var(--color-slate-800); -webkit-font-smoothing: antialiased; }
 /* iOS zooms into inputs with text under 16px; keep them at 16px on touch screens. */
 @media (pointer: coarse) {
   input, select, textarea { font-size: 16px !important; }
 }
 
 /*
- * Dark mode. Rather than a dark: twin on every class, the palette itself is swapped:
- * the slate scale is turned around (light backgrounds become dark, dark text becomes light),
- * and the pale tints of the accent colours become deep ones. Strong accents (buttons,
- * markers, the 500–800 shades used as backgrounds) keep their colour, so white text on them still reads.
+ * Frame colours: the top bar and the sidebar set the app apart from the map (navy and powder blue; deep plum
+ * in dark mode).
+ */
+:root {
+  --frame: #163e60;
+  --frame-deep: #102e49;
+  --frame-text: #f2f8ff;
+  --frame-muted: #c2d9ed;
+  --frame-edge: #35638a;
+  --sidebar-fill: #c5deee;
+  --panel-edge: #7f9eb5;
+  --panel-fill: #f1f8fe;
+  --shadow: 0 12px 36px rgba(38, 76, 101, 0.15);
+}
+
+/*
+ * Dark mode: the same scales, in deep plum. Light backgrounds become dark and dark text light; strong accents
+ * (buttons, markers) keep a mid tone, so white text on them still reads.
  */
 .dark {
   color-scheme: dark;
-  --color-surface: oklch(20.8% 0.042 265.755);
-  --color-slate-50: oklch(12.9% 0.042 264.695);
-  --color-slate-100: oklch(27.9% 0.041 260.031);
-  --color-slate-200: oklch(37.2% 0.044 257.287);
-  --color-slate-300: oklch(44.6% 0.043 257.281);
-  --color-slate-400: oklch(55.4% 0.046 257.417);
-  --color-slate-500: oklch(70.4% 0.04 256.788);
-  --color-slate-600: oklch(86.9% 0.022 252.894);
-  --color-slate-700: oklch(92.9% 0.013 255.508);
-  --color-slate-800: oklch(96.8% 0.007 247.896);
-  --color-slate-900: oklch(98.4% 0.003 247.858);
-  --color-sky-50: oklch(29% 0.06 237);
-  --color-sky-100: oklch(33% 0.08 237);
-  --color-sky-200: oklch(40% 0.09 232);
-  --color-teal-50: oklch(29% 0.05 181);
-  --color-teal-100: oklch(33% 0.06 181);
-  --color-teal-200: oklch(40% 0.08 181);
-  --color-indigo-50: oklch(29% 0.07 273);
-  --color-indigo-100: oklch(33% 0.09 273);
-  --color-indigo-200: oklch(40% 0.11 274);
-  --color-amber-50: oklch(30% 0.06 85);
-  --color-amber-100: oklch(35% 0.08 88);
-  --color-amber-200: oklch(42% 0.1 92);
-  --color-red-50: oklch(30% 0.07 20);
-  --color-red-100: oklch(34% 0.09 20);
+  --frame: #332249;
+  --frame-deep: #211731;
+  --frame-text: #f7efff;
+  --frame-muted: #dfccef;
+  --frame-edge: #624879;
+  --sidebar-fill: #21172f;
+  --panel-edge: #9078b3;
+  --panel-fill: #30243f;
+  --shadow: 0 14px 38px rgba(8, 5, 16, 0.42);
+  --color-surface: #211d2b;
+  --color-slate-50: #191621;
+  --color-slate-100: #24202f;
+  --color-slate-200: #3d374b;
+  --color-slate-300: #514961;
+  --color-slate-400: #877f95;
+  --color-slate-500: #b4acc2;
+  --color-slate-600: #cbc4d6;
+  --color-slate-700: #ddd8e6;
+  --color-slate-800: #f0edf6;
+  --color-slate-900: #f7f5fb;
+  --color-sky-50: #2c2542;
+  --color-sky-100: #3b3158;
+  --color-sky-200: #4c4070;
+  --color-sky-500: #8e6fdb;
+  --color-sky-600: #7c5cc9;
+  --color-sky-700: #6c4db8;
+  --color-sky-800: #5d40a3;
+  --color-teal-50: #1d3437;
+  --color-teal-100: #244448;
+  --color-teal-200: #2f5a5f;
+  --color-teal-500: #3fa3a9;
+  --color-teal-600: #2f9298;
+  --color-amber-50: #3a2f1e;
+  --color-amber-100: #554225;
+  --color-amber-200: #6b532c;
+  --color-amber-300: #b9843e;
+  --color-amber-400: #e6aa55;
+  --color-red-50: #3d2226;
+  --color-red-100: #4f2a2e;
+  --color-indigo-700: #e28378;
   background: var(--color-slate-50);
-  color: var(--color-slate-900);
+  color: var(--color-slate-800);
 }
-/* Accent text: the deep shades used on white are too dark on slate, so they lighten. */
-.dark :is(.text-sky-700, .text-sky-800, .hover\:text-sky-800:hover) { color: oklch(82.8% 0.111 230.318); }
-.dark :is(.text-teal-700, .text-teal-800) { color: oklch(85.5% 0.138 181.071); }
-.dark :is(.text-indigo-700, .text-indigo-800) { color: oklch(78.5% 0.115 274.713); }
-.dark :is(.text-amber-700, .text-amber-800, .text-amber-900) { color: oklch(87.9% 0.169 91.605); }
-.dark :is(.text-red-600, .text-red-700) { color: oklch(70.4% 0.191 22.216); }
-.dark :is(.border-sky-700, .ring-sky-700) { --tw-ring-color: oklch(74.6% 0.16 232.661); border-color: oklch(74.6% 0.16 232.661); }
-.dark :is(.accent-sky-700) { accent-color: oklch(74.6% 0.16 232.661); }
+/* Accent text: the deep shades used on light paper are too dark on plum, so they lighten. */
+.dark :is(.text-sky-700, .text-sky-800, .hover\:text-sky-800:hover) { color: #c9b7f5; }
+.dark :is(.text-teal-700, .text-teal-800) { color: #7fd0d4; }
+.dark :is(.text-amber-700, .text-amber-800, .text-amber-900) { color: #f0c27e; }
+.dark :is(.text-red-600, .text-red-700) { color: #e28378; }
+.dark :is(.border-sky-700, .ring-sky-700) { --tw-ring-color: #a58ae8; border-color: #a58ae8; }
+.dark :is(.accent-sky-700) { accent-color: #a58ae8; }
 
 /* MapLibre's own popups and buttons. */
 .dark .maplibregl-popup-content { background: var(--color-surface); color: var(--color-slate-900); }
@@ -94,3 +179,102 @@ html, body, #root { height: 100%; }
   to { transform: scale(2.1); opacity: 0; }
 }
 .replay-halo { animation: replay-halo 1.2s ease-out infinite; }
+
+/* ---- Design components (Figma "Odyssey") ---- */
+
+/* Top bar: navy (plum in dark mode), light text. */
+.topbar {
+  background: linear-gradient(100deg, var(--frame-deep), var(--frame));
+  border-bottom: 1px solid var(--frame-edge);
+  color: var(--frame-text);
+}
+.topbar a, .topbar button, .topbar select { color: var(--frame-muted); }
+.topbar :is(a, button):hover { color: var(--frame-text); }
+.topbar :focus-visible { outline: 2px solid var(--frame-text); outline-offset: 2px; }
+.topbar .brand { color: var(--frame-text); font-family: var(--font-serif); font-size: 21px; font-weight: 600; letter-spacing: -0.02em; }
+.topbar .brand-mark {
+  width: 29px; height: 29px; display: grid; place-items: center; color: var(--frame-deep); background: var(--frame-muted);
+  border-radius: 9px 9px 9px 3px; transform: rotate(-2deg);
+}
+.topbar .crumb-current { color: var(--frame-text); font-weight: 500; }
+.topbar .top-divider { width: 1px; height: 19px; background: var(--frame-edge); }
+.topbar .top-pill { border: 1px solid var(--frame-edge); border-radius: 8px; }
+.topbar .top-link { border-radius: 8px; padding: 6px 10px; font-size: 12px; font-weight: 600; }
+.topbar .top-link:hover { background: color-mix(in srgb, var(--frame-text) 12%, var(--frame)); }
+
+/* Sidebar: powder blue (deep plum in dark mode), set off from the map by an edge and a shadow. */
+.sidebar {
+  background: var(--sidebar-fill);
+  box-shadow: 5px 0 18px color-mix(in srgb, var(--frame-deep) 20%, transparent);
+}
+@media (min-width: 768px) { .sidebar { border-right: 1px solid var(--frame-edge); } }
+.trip-header { background: linear-gradient(145deg, color-mix(in srgb, var(--color-sky-100) 55%, transparent), transparent 70%); }
+.trip-title { font-family: var(--font-serif); font-size: 30px; line-height: 1.15; font-weight: 600; letter-spacing: -0.025em; }
+.eyebrow { font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-slate-500); }
+.summary-row { border-block: 1px solid var(--color-slate-200); background: color-mix(in srgb, var(--color-sky-100) 32%, var(--color-surface)); }
+.tab-bar { background: color-mix(in srgb, var(--color-slate-50) 78%, var(--color-sky-100)); }
+
+/* Cards in the lists. */
+.card {
+  border: 1px solid var(--color-slate-200);
+  border-radius: 11px;
+  background: linear-gradient(145deg, #f8fcff, #eaf5fb);
+  box-shadow: 0 1px 0 rgba(51, 58, 48, 0.025);
+  transition: transform 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+}
+.dark .card { background: var(--color-surface); }
+.card-hover:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--color-sky-600) 50%, var(--color-slate-200));
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--color-sky-600) 10%, transparent);
+}
+.card.card-selected {
+  border-color: var(--color-amber-400);
+  background: color-mix(in srgb, var(--color-amber-100) 48%, var(--color-surface));
+  box-shadow: inset 3px 0 0 var(--color-amber-400), 0 3px 12px color-mix(in srgb, var(--color-amber-400) 12%, transparent);
+}
+
+/* Stop numbers: a teardrop, coral on the main route, teal on day trips. */
+.stop-badge {
+  display: inline-grid; place-items: center; flex: 0 0 auto; min-width: 20px; height: 20px; padding: 0 3px;
+  border: 2px solid var(--color-surface); border-radius: 50% 50% 50% 4px;
+  background: var(--route); color: #fff; font-family: var(--font-mono); font-size: 9px; font-weight: 500;
+  box-shadow: 0 0 0 1px rgba(80, 45, 38, 0.15);
+}
+.stop-badge.teal { background: var(--color-teal-500); }
+.stop-badge.lg { min-width: 28px; height: 28px; font-size: 11px; border-width: 3px; }
+:root { --route: #d25f48; }
+
+/* Overnight stops on the map: white teardrop with a coral ring. */
+.overnight-marker {
+  width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50% 50% 50% 7px;
+  background: #fff; border: 3px solid var(--route); color: #963b2c; font: 600 11px var(--font-mono); transform: rotate(-3deg);
+  filter: drop-shadow(0 2px 2px rgba(30, 40, 35, 0.28));
+}
+.overnight-marker > span { transform: rotate(3deg); }
+.dark .overnight-marker { background: var(--color-surface); color: #f2a497; }
+
+/* Panels floating on the map: search, chips, popups, the replay player. */
+.map-panel {
+  background: var(--panel-fill);
+  border: 1px solid var(--panel-edge);
+  border-radius: 11px;
+  box-shadow: var(--shadow);
+}
+.map-chip {
+  background: var(--panel-fill); border: 1px solid var(--panel-edge); border-radius: 15px;
+  box-shadow: 0 2px 7px rgba(30, 40, 35, 0.08); font-weight: 600;
+}
+.map-chip.active { background: var(--color-sky-700); border-color: var(--color-sky-700); color: #fff; }
+.maplibregl-ctrl-group:not(:empty) { background: var(--panel-fill); border: 1px solid var(--panel-edge); border-radius: 9px; box-shadow: var(--shadow); }
+
+/* EN | ES switch (on paper, and in the top bar). */
+.lang-switch { border-color: var(--color-slate-300); color: var(--color-slate-400); }
+.lang-switch .lang-active { background: var(--color-slate-800); color: var(--color-slate-50); }
+.topbar .lang-switch { border-color: var(--frame-edge); }
+.topbar .lang-switch button { color: var(--frame-muted); opacity: 0.75; }
+.topbar .lang-switch .lang-active { background: var(--frame-muted); color: var(--frame-deep); opacity: 1; }
+.topbar .icon-button:hover { background: color-mix(in srgb, var(--frame-text) 12%, var(--frame)); }
+
+/* Phones: the Map | Plan switch under the top bar. */
+.mobile-switch { background: var(--color-slate-100); border-bottom: 1px solid var(--frame-edge); position: relative; z-index: 30; }

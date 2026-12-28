@@ -358,7 +358,7 @@ function StopRow({ stop, label, role, main, selected, onSelect, onUpdate, onDele
     <div
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={`rounded border bg-surface ${selected ? 'border-amber-400 ring-2 ring-amber-200' : 'border-slate-200'} ${
+      className={`card !rounded-[10px] ${selected ? 'card-selected' : 'hover:border-slate-300'} ${
         isDragging ? 'opacity-40' : ''
       }`}
     >
@@ -481,13 +481,9 @@ function StopRow({ stop, label, role, main, selected, onSelect, onUpdate, onDele
 
 function StopBadge({ label, overnight, dayTrip }: { label: string; overnight: boolean; dayTrip: boolean }) {
   return (
-    <span
-      className={`relative flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full px-1 text-xs font-bold text-white ${
-        dayTrip ? 'bg-teal-600' : overnight ? 'bg-indigo-700' : 'bg-sky-600'
-      }`}
-    >
+    <span className={`stop-badge relative !h-6 !min-w-6 !text-[10px] ${dayTrip ? 'teal' : ''}`}>
       {label}
-      {overnight && <span className="absolute -right-1.5 -top-1.5 text-[10px] text-indigo-700">☾</span>}
+      {overnight && <span className="absolute -right-2 -top-2 font-sans text-[10px] text-indigo-700">☾</span>}
     </span>
   )
 }

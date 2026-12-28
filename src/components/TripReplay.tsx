@@ -7,6 +7,7 @@ import { bounds } from '../lib/geo'
 import { dayDuration, dayLineKm, dayPointAt, replayFrame, type Replay, type ReplaySpeeds, type ReplayDay, type ReplayFrame } from '../lib/replay'
 import { setReplaySettings, useReplaySettings } from '../lib/replaySettings'
 import { TRANSPORT_EMOJI } from '../lib/transport'
+import { DAY_TRIP_COLOR, ROUTE_COLOR } from '../lib/palette'
 
 export type ReplayStop = { id: string; lng: number; lat: number; name: string; label: string; nights: number; dayTrip: boolean }
 
@@ -124,8 +125,8 @@ function reveal(line: DayLine, p: number, color: (kind: 'main' | 'day') => strin
   return ['step', ['line-progress'], color(line.kinds[0]), ...out] as ExpressionSpecification
 }
 
-const MAIN = '#0369a1'
-const DAY = '#0d9488'
+const MAIN = ROUTE_COLOR
+const DAY = DAY_TRIP_COLOR
 
 /**
  * Plays the trip back on the map: day by day the road trace draws itself along the saved routes, and the

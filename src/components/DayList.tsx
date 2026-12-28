@@ -52,15 +52,7 @@ function dayStops(day: DayPlan) {
 }
 
 function Badge({ label, dayTrip }: { label: string; dayTrip?: boolean }) {
-  return (
-    <span
-      className={`inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1 text-[10px] font-bold text-white ${
-        dayTrip ? 'bg-teal-600' : 'bg-sky-600'
-      }`}
-    >
-      {label}
-    </span>
-  )
+  return <span className={`stop-badge ${dayTrip ? 'teal' : ''}`}>{label}</span>
 }
 
 export function DayList({ days, legs, labels, selectedDay, onSelectDay, onNights, onDayTripDay, onEditLeg, editingLegId, places, onPlaceClick, onRename, savedPlaces }: Props) {
@@ -81,18 +73,16 @@ export function DayList({ days, legs, labels, selectedDay, onSelectDay, onNights
         return (
           <li
             key={day.number}
-            className={`cursor-pointer rounded border bg-surface p-3 text-sm shadow-sm transition ${
-              selected ? 'border-amber-400 ring-2 ring-amber-300' : 'border-slate-200 hover:border-slate-300'
-            }`}
+            className={`card card-hover cursor-pointer px-[13px] pb-[11px] pt-3 text-[13px] ${selected ? 'card-selected' : ''}`}
             onClick={() => onSelectDay(selected ? null : day.number)}
           >
             <div className="flex items-baseline justify-between gap-2">
-              <h3 className="font-semibold">
+              <h3 className="text-[12.5px] font-bold">
                 {t('days.day', { n: day.number })}
-                {day.date && <span className="ml-2 font-normal text-slate-500">{dateFmt.format(new Date(`${day.date}T12:00:00Z`))}</span>}
+                {day.date && <span className="font-normal text-slate-500"> · {dateFmt.format(new Date(`${day.date}T12:00:00Z`))}</span>}
               </h3>
               {totals.distance > 0 && (
-                <span className="shrink-0 text-xs text-slate-500">
+                <span className="shrink-0 text-[11px] text-slate-500">
                   {formatKm(totals.distance, lang)} · {formatDuration(totals.duration)}
                   {totals.missing > 0 && ` · ${t('days.legsMissing', { count: totals.missing })}`}
                 </span>
@@ -100,13 +90,17 @@ export function DayList({ days, legs, labels, selectedDay, onSelectDay, onNights
             </div>
 
             {day.kind === 'travel' && day.from ? (
-              <div className="mt-1 space-y-1">
-                <p className="flex flex-wrap items-center gap-1.5">
-                  <Badge label={labels.get(day.from.id) ?? ''} />
-                  <span className="text-slate-600">{day.from.name}</span>
-                  <span className="text-slate-400">→</span>
-                  <Badge label={labels.get(day.to.id) ?? ''} />
-                  <span className="font-medium">{day.to.name}</span>
+              <div className="mt-2.5 space-y-1">
+                <p className="flex items-center gap-2.5">
+                  <span className="flex shrink-0 [&>*+*]:-ml-1">
+                    <Badge label={labels.get(day.from.id) ?? ''} />
+                    <Badge label={labels.get(day.to.id) ?? ''} />
+                  </span>
+                  <span className="flex min-w-0 flex-wrap items-center gap-x-[5px] font-semibold">
+                    <span className="truncate">{day.from.name}</span>
+                    <span className="font-normal text-slate-400">→</span>
+                    <span className="truncate">{day.to.name}</span>
+                  </span>
                 </p>
                 {day.via.length > 0 && (
                   <p className="text-xs text-slate-500">
@@ -115,16 +109,16 @@ export function DayList({ days, legs, labels, selectedDay, onSelectDay, onNights
                 )}
               </div>
             ) : (
-              <p className="mt-1 flex items-center gap-1.5">
+              <p className="mt-2.5 flex items-center gap-2.5">
                 <Badge label={labels.get(day.to.id) ?? ''} />
-                <span>{t('days.stayIn', { place: day.to.name })}</span>
+                <span className="font-semibold">{t('days.stayIn', { place: day.to.name })}</span>
               </p>
             )}
 
             {day.dayTrips.map((dt) => (
-              <div key={dt.dayTrip.id} className="mt-2 rounded border-l-4 border-teal-500 bg-teal-50 px-2 py-1.5" onClick={(e) => e.stopPropagation()}>
+              <div key={dt.dayTrip.id} className="mt-2.5 rounded-r-lg border-l-[3px] border-teal-500 bg-teal-50/70 px-2.5 py-1.5" onClick={(e) => e.stopPropagation()}>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-medium uppercase tracking-wide text-teal-800">{t('days.dayTrip')}</span>
+                  <span className="text-[9px] font-bold uppercase tracking-[.1em] text-teal-700">{t('days.dayTrip')}</span>
                   {dt.window.length > 1 && (
                     <select
                       value={dt.stayDay}

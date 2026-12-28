@@ -299,7 +299,7 @@ export function MapSearch({
 
   return (
     <div className="pointer-events-auto w-[min(20rem,calc(100vw-4.5rem))] space-y-2 text-sm">
-      <div className="flex items-center rounded-lg bg-surface shadow-md ring-1 ring-slate-200">
+      <div className="map-panel flex h-[43px] items-center focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-sky-700">
         <span className="pl-3 text-slate-400">⌕</span>
         <input
           type="search"
@@ -326,15 +326,13 @@ export function MapSearch({
         )}
       </div>
 
-      <div className="flex flex-wrap gap-1">
+      <div className="flex flex-wrap gap-[5px]">
         {POI_CATEGORIES.map((cat) => (
           <button
             key={cat}
             type="button"
             onClick={() => void runCategory(cat)}
-            className={`rounded-full px-2.5 py-1 text-xs shadow-sm ring-1 ${
-              category === cat ? 'bg-sky-700 text-white ring-sky-700' : 'bg-surface text-slate-700 ring-slate-200 hover:bg-slate-50'
-            }`}
+            className={`map-chip h-[29px] px-[11px] text-[11px] ${category === cat ? 'active' : 'text-slate-700 hover:border-sky-600'}`}
           >
             {t(`search.cat.${cat}`)}
           </button>
@@ -351,7 +349,7 @@ export function MapSearch({
       )}
 
       {showList && (
-        <div className="overflow-hidden rounded-lg bg-surface shadow-md ring-1 ring-slate-200">
+        <div className="map-panel overflow-hidden">
           <div className="flex items-center justify-between border-b px-3 py-1.5 text-xs text-slate-500">
             <span>{scope ? t(`search.scope.${scope}`, { count: hits.length }) : t('search.results', { count: hits.length })}</span>
             <button type="button" className="hover:text-slate-800" onClick={() => setListOpen(false)}>

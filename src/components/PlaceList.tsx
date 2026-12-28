@@ -90,9 +90,9 @@ function PlaceItem({
   const pickedDay = dayOfDate(startDate, place.visited_at)
 
   return (
-    <li id={`place-${place.id}`} className={`rounded border bg-surface shadow-sm ${selected ? 'border-amber-400 ring-2 ring-amber-300' : 'border-slate-200'}`}>
+    <li id={`place-${place.id}`} className={`card !rounded-[10px] ${selected ? 'card-selected' : 'hover:border-slate-300'}`}>
       <button type="button" onClick={() => onSelect(selected ? null : place.id)} className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm">
-        <span className="text-base leading-none" aria-hidden>
+        <span className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-[50%_50%_50%_8px] bg-teal-100 text-base leading-none" aria-hidden>
           {PLACE_ICONS[category]}
         </span>
         <span className="min-w-0 flex-1">

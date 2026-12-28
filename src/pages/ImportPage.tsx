@@ -138,11 +138,12 @@ function Importer({ trip, existingMain }: { trip: Trip; existingMain: number }) 
   return (
     <div className="flex h-full flex-col">
       <AppHeader>
-        <span className="text-slate-300">/</span>
-        <Link to={`/trips/${trip.id}`} className="text-sm text-slate-600 hover:underline">{trip.title}</Link>
+        <Link to="/" className="hover:underline">{t('nav.trips')}</Link>
+        <span className="opacity-60">/</span>
+        <Link to={`/trips/${trip.id}`} className="crumb-current truncate hover:underline">{trip.title}</Link>
       </AppHeader>
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-        <aside className="flex max-h-[55%] w-full flex-col gap-4 overflow-y-auto border-b bg-slate-50 p-4 md:max-h-none md:w-[26rem] md:border-b-0 md:border-r">
+        <aside className="sidebar flex max-h-[55%] w-full flex-col gap-4 overflow-y-auto border-b p-4 md:max-h-none md:w-[26rem] md:border-b-0 md:border-r">
           <div>
             <h1 className="text-lg font-semibold">{t('import.title')}</h1>
             <p className="text-xs text-slate-500">{t('import.privacy')}</p>

@@ -8,7 +8,7 @@ import { buildItinerary } from '../lib/itinerary'
 import { distanceSummary } from '../lib/summary'
 import type { TripWithStops } from '../lib/types'
 
-const COLORS = ['#0369a1', '#b45309', '#15803d', '#7e22ce', '#be123c', '#0f766e', '#4338ca', '#a16207']
+const COLORS = ['#d25f48', '#287fbd', '#168d9d', '#b45309', '#15803d', '#7e22ce', '#be123c', '#0f766e', '#4338ca', '#a16207']
 
 export function TripsPage() {
   const { t } = useTranslation()

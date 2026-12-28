@@ -2,6 +2,7 @@ import type { ExpressionSpecification, MapLayerMouseEvent, Map as MlMap } from '
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import Map, { Layer, Marker, NavigationControl, ScaleControl, Source, type MapRef } from 'react-map-gl/maplibre'
 import { bounds, DEFAULT_VIEW, MAP_STYLE, MAP_STYLE_DARK } from '../lib/geo'
+import { DAY_TRIP_COLOR, ROUTE_COLOR, tintBaseMap } from '../lib/palette'
 import { useTheme } from '../lib/theme'
 
 export type MapStop = {
@@ -42,7 +43,7 @@ type Props = {
   children?: ReactNode
 }
 
-const DEFAULT_COLOR = '#0369a1'
+const DEFAULT_COLOR = ROUTE_COLOR
 
 /** The trip's road layers that can be clicked. */
 const ROUTE_LAYERS = ['routes-hit']
@@ -56,6 +57,11 @@ export function TripMap({ trips, selectedStopId, onStopClick, onMapClick, onPlac
   const [placeLayers, setPlaceLayers] = useState<string[]>([])
   const [overPlace, setOverPlace] = useState(false)
   const mapRef = useRef<MapRef>(null)
+  // Read by the map's style events (the light base map is tinted to the design's colours).
+  const darkRef = useRef(dark)
+  useEffect(() => {
+    darkRef.current = dark
+  }, [dark])
   const allStops = useMemo(() => trips.flatMap((t) => t.stops), [trips])
 
   // One feature per leg pair: the stored road route when there is one, otherwise a straight line.
@@ -143,6 +149,7 @@ export function TripMap({ trips, selectedStopId, onStopClick, onMapClick, onPlac
             .filter((l) => l.type === 'symbol' && 'source-layer' in l && PLACE_SOURCE_LAYERS.has(String(l['source-layer'])))
             .map((l) => l.id)
           setPlaceLayers((prev) => (prev.join() === ids.join() ? prev : ids))
+          if (ml) tintBaseMap(ml, darkRef.current)
         }
         findPlaceLayers()
         ml?.on('styledata', findPlaceLayers)
@@ -165,27 +172,27 @@ export function TripMap({ trips, selectedStopId, onStopClick, onMapClick, onPlac
           type="line"
           filter={['all', isDay, routed]}
           layout={{ 'line-join': 'round', 'line-cap': 'round' }}
-          paint={{ 'line-color': '#0d9488', 'line-width': ['interpolate', ['linear'], ['zoom'], 5, 2.5, 10, 4], 'line-opacity': 0.9 }}
+          paint={{ 'line-color': DAY_TRIP_COLOR, 'line-width': ['interpolate', ['linear'], ['zoom'], 5, 2.5, 10, 4], 'line-dasharray': [2, 1], 'line-opacity': 0.95 }}
         />
         <Layer
           id="day-straight"
           type="line"
           filter={['all', isDay, straight]}
-          paint={{ 'line-color': '#0d9488', 'line-width': 2, 'line-dasharray': [1, 1.5], 'line-opacity': 0.8 }}
+          paint={{ 'line-color': DAY_TRIP_COLOR, 'line-width': 2, 'line-dasharray': [1, 1.5], 'line-opacity': 0.8 }}
         />
         <Layer
           id="main-routes-casing"
           type="line"
           filter={['all', isMain, routed]}
           layout={{ 'line-join': 'round', 'line-cap': 'round' }}
-          paint={{ 'line-color': '#ffffff', 'line-width': 7, 'line-opacity': 0.9 }}
+          paint={{ 'line-color': '#ffffff', 'line-width': 9, 'line-opacity': 0.75 }}
         />
         <Layer
           id="main-routes"
           type="line"
           filter={['all', isMain, routed]}
           layout={{ 'line-join': 'round', 'line-cap': 'round' }}
-          paint={{ 'line-color': ['get', 'color'], 'line-width': 4 }}
+          paint={{ 'line-color': ['get', 'color'], 'line-width': 5 }}
         />
         <Layer
           id="main-straight"
@@ -210,26 +217,19 @@ export function TripMap({ trips, selectedStopId, onStopClick, onMapClick, onPlac
             >
               {numbered ? (
                 s.dayTrip ? (
-                  <div
-                    title={s.title}
-                    className={`flex h-5 min-w-5 cursor-pointer items-center justify-center rounded-full border-2 border-white bg-teal-600 px-1 text-[10px] font-bold text-white shadow ${
-                      selected ? 'ring-4 ring-amber-400' : ''
-                    }`}
-                  >
+                  <div title={s.title} className={`stop-badge teal cursor-pointer !border-white shadow ${selected ? 'ring-4 ring-amber-400' : ''}`}>
                     {s.label}
                   </div>
                 ) : (
-                  <div
-                    title={s.title}
-                    className={`relative flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border-2 border-white text-xs font-bold text-white shadow ${
-                      overnight ? 'bg-indigo-700' : 'bg-sky-600'
-                    } ${selected ? 'ring-4 ring-amber-400' : ''}`}
-                  >
-                    {s.label}
-                    {overnight && (
-                      <span className="absolute -right-2 -top-2 rounded-full bg-surface px-0.5 text-[10px] leading-none text-indigo-700">☾</span>
-                    )}
-                  </div>
+                  overnight ? (
+                    <div title={s.title} className={`overnight-marker cursor-pointer ${selected ? 'ring-4 ring-amber-400' : ''}`}>
+                      <span>{s.label}</span>
+                    </div>
+                  ) : (
+                    <div title={s.title} className={`stop-badge lg cursor-pointer !border-white ${selected ? 'ring-4 ring-amber-400' : ''}`}>
+                      {s.label}
+                    </div>
+                  )
                 )
               ) : (
                 <div

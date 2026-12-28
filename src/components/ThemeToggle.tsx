@@ -15,7 +15,7 @@ export function ThemeToggle() {
       onClick={() => setTheme(NEXT[choice])}
       aria-label={label}
       title={label}
-      className="flex h-8 w-8 items-center justify-center rounded border border-slate-300 bg-surface text-base leading-none text-slate-700 hover:bg-slate-100"
+      className="icon-button flex h-[34px] w-[34px] items-center justify-center rounded-lg text-base leading-none text-slate-600 hover:bg-slate-100"
     >
       {ICON[choice]}
     </button>

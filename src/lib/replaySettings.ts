@@ -7,10 +7,14 @@ import { REPLAY_SPEEDS } from './replay'
  * narrowed and these stay as the user's own preferences.
  */
 export type ReplaySettings = {
-  /** Vehicle speed on the main route, in km per second of replay. */
+  /** Top speed on the main route, in km per second of replay. */
   kmPerSecond: number
-  /** Vehicle speed on day trips, in km per second of replay. */
+  /** Top speed on day trips, in km per second of replay. */
   dayTripKmPerSecond: number
+  /** Speed each leg on land starts and ends at, in km per second. */
+  startKmPerSecond: number
+  /** Seconds to reach the top speed after a stop, and to slow down before the next one. */
+  rampSeconds: number
   /** A flight speeds up to this multiple of the speed halfway, and slows down again for landing. */
   planePeak: number
   /** Zoom at the start and end of each day's drive (closer if the whole day already fits closer). */
@@ -24,6 +28,8 @@ export type ReplaySettings = {
 export const REPLAY_DEFAULTS: ReplaySettings = {
   kmPerSecond: REPLAY_SPEEDS.main,
   dayTripKmPerSecond: REPLAY_SPEEDS.day,
+  startKmPerSecond: REPLAY_SPEEDS.start,
+  rampSeconds: REPLAY_SPEEDS.rampSeconds,
   planePeak: REPLAY_SPEEDS.planePeak,
   closeZoom: 11,
   zoomOut: 1,
@@ -34,6 +40,8 @@ export const REPLAY_DEFAULTS: ReplaySettings = {
 export const REPLAY_LIMITS: Record<keyof ReplaySettings, { min: number; max: number; step: number }> = {
   kmPerSecond: { min: 5, max: 500, step: 5 },
   dayTripKmPerSecond: { min: 5, max: 500, step: 5 },
+  startKmPerSecond: { min: 1, max: 50, step: 1 },
+  rampSeconds: { min: 0, max: 8, step: 0.5 },
   planePeak: { min: 1, max: 5, step: 0.25 },
   closeZoom: { min: 5, max: 15, step: 0.5 },
   zoomOut: { min: 0, max: 1.5, step: 0.05 },

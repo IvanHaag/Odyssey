@@ -412,8 +412,8 @@
     "replay": {
       "title": "Replay",
       "about": "Saved on this device. Changes apply right away, also to a replay that is playing.",
-      "kmPerSecond": "Main route speed",
-      "kmPerSecondHelp": "Kilometres covered per second of replay. The speed menu in the replay player changes this too.",
+      "kmPerSecond": "Top speed (main route)",
+      "kmPerSecondHelp": "Cruising speed on the main route, in km per second of replay. The speed menu in the replay player changes this too.",
       "closeZoom": "Close zoom",
       "closeZoomHelp": "How close the camera is at the start and end of each day. Higher is closer (11 ≈ a town, 7 ≈ a province).",
       "zoomOut": "Zoom out mid-drive",
@@ -421,10 +421,15 @@
       "minZoom": "Farthest zoom",
       "minZoomHelp": "The camera never zooms out past this, even on very long days. Lower is farther.",
       "noLimit": "no limit",
-      "dayTripKmPerSecond": "Day trip speed",
-      "dayTripKmPerSecondHelp": "Speed on day trips, which are usually short and local.",
+      "dayTripKmPerSecond": "Top speed (day trips)",
+      "dayTripKmPerSecondHelp": "Cruising speed on day trips, which are usually short and local.",
       "planePeak": "Flight top speed",
-      "planePeakHelp": "A flight starts and ends at the normal speed and speeds up to this many times faster halfway."
-    }
+      "planePeakHelp": "A flight starts and ends at the top speed and goes this many times faster halfway.",
+      "startKmPerSecond": "Start and end speed",
+      "startKmPerSecondHelp": "Each leg on land leaves a stop at this speed and arrives at the next one at it.",
+      "rampSeconds": "Speed-up time",
+      "rampSecondsHelp": "Seconds to reach the top speed after a stop, and to slow down before the next one. Short legs speed up to halfway and slow down from there."
+    },
+    "seconds": "{{n}} s"
   }
 }

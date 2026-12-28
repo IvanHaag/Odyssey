@@ -412,8 +412,8 @@
     "replay": {
       "title": "Repetición",
       "about": "Se guarda en este dispositivo. Los cambios se aplican al instante, también a una repetición en curso.",
-      "kmPerSecond": "Velocidad en la ruta principal",
-      "kmPerSecondHelp": "Kilómetros recorridos por segundo de repetición. El menú de velocidad del reproductor también lo cambia.",
+      "kmPerSecond": "Velocidad máxima (ruta principal)",
+      "kmPerSecondHelp": "Velocidad de crucero en la ruta principal, en km por segundo de repetición. El menú de velocidad del reproductor también la cambia.",
       "closeZoom": "Zoom cercano",
       "closeZoomHelp": "Qué tan cerca está la cámara al empezar y terminar cada día. Más alto es más cerca (11 ≈ una ciudad, 7 ≈ una provincia).",
       "zoomOut": "Alejamiento a mitad del día",
@@ -421,10 +421,15 @@
       "minZoom": "Zoom más lejano",
       "minZoomHelp": "La cámara nunca se aleja más que esto, aunque el día sea muy largo. Más bajo es más lejos.",
       "noLimit": "sin límite",
-      "dayTripKmPerSecond": "Velocidad en excursiones",
-      "dayTripKmPerSecondHelp": "Velocidad en las excursiones, que suelen ser cortas y cercanas.",
+      "dayTripKmPerSecond": "Velocidad máxima (excursiones)",
+      "dayTripKmPerSecondHelp": "Velocidad de crucero en las excursiones, que suelen ser cortas y cercanas.",
       "planePeak": "Velocidad máxima en vuelos",
-      "planePeakHelp": "Un vuelo empieza y termina a la velocidad normal y a mitad de camino va esta cantidad de veces más rápido."
-    }
+      "planePeakHelp": "Un vuelo empieza y termina a la velocidad máxima y a mitad de camino va esta cantidad de veces más rápido.",
+      "startKmPerSecond": "Velocidad al salir y llegar",
+      "startKmPerSecondHelp": "Cada tramo por tierra sale de una parada a esta velocidad y llega a la siguiente a esta velocidad.",
+      "rampSeconds": "Tiempo de aceleración",
+      "rampSecondsHelp": "Segundos para llegar a la velocidad máxima después de una parada, y para frenar antes de la siguiente. Los tramos cortos aceleran hasta la mitad y frenan desde ahí."
+    },
+    "seconds": "{{n}} s"
   }
 }

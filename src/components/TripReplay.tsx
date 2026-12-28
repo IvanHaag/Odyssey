@@ -138,8 +138,11 @@ export function TripReplay({ replay, stops, controlsHost, onDay, onClose }: Prop
   const [position, setPosition] = useState(0)
   const [playing, setPlaying] = useState(true)
   // Speed and zoom come from Settings (kept on this device) and apply live.
-  const { kmPerSecond, dayTripKmPerSecond, planePeak, closeZoom, zoomOut, minZoom } = useReplaySettings()
-  const speeds = useMemo<ReplaySpeeds>(() => ({ main: kmPerSecond, day: dayTripKmPerSecond, planePeak }), [kmPerSecond, dayTripKmPerSecond, planePeak])
+  const { kmPerSecond, dayTripKmPerSecond, startKmPerSecond, rampSeconds, planePeak, closeZoom, zoomOut, minZoom } = useReplaySettings()
+  const speeds = useMemo<ReplaySpeeds>(
+    () => ({ main: kmPerSecond, day: dayTripKmPerSecond, start: startKmPerSecond, rampSeconds, planePeak }),
+    [kmPerSecond, dayTripKmPerSecond, startKmPerSecond, rampSeconds, planePeak],
+  )
   const speedOptions = SPEEDS.includes(kmPerSecond) ? SPEEDS : [...SPEEDS, kmPerSecond].sort((a, b) => a - b)
 
   // The clock: advances `position` (in days) by real time, each day lasting its own share of seconds.

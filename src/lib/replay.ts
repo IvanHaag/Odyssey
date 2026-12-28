@@ -5,21 +5,23 @@ import type { Transport } from './types'
 
 /** How fast the replay moves, in km of the trip per second of replay. */
 export type ReplaySpeeds = {
-  /** Legs of the main route. */
+  /** Top speed on legs of the main route. */
   main: number
-  /** Day-trip legs. */
+  /** Top speed on day-trip legs. */
   day: number
+  /** Each leg on land starts and ends at this speed… */
+  start: number
+  /** …taking this many seconds to reach its top speed, and as many to slow down before the next stop. */
+  rampSeconds: number
   /** A flight starts and ends at its leg's speed and reaches this multiple of it halfway. */
   planePeak: number
 }
-export const REPLAY_SPEEDS: ReplaySpeeds = { main: 40, day: 20, planePeak: 2 }
+export const REPLAY_SPEEDS: ReplaySpeeds = { main: 40, day: 20, start: 5, rampSeconds: 3, planePeak: 2 }
 /** Seconds before the trace starts (the camera moves to the day) and after it ends (a pause). */
 const LEAD_S = 0.8
 const HOLD_S = 1.2
 /** Shortest drawing time of a day, so a short hop is still seen. */
 const MIN_DRAW_S = 1.5
-/** Seconds the trace takes to speed up at the start of a day, and to slow down at the end. */
-const RAMP_S = 0.6
 /** Seconds a day with no driving (a free day at a base) lasts. */
 const FREE_DAY_S = 3
 
@@ -200,15 +202,46 @@ function cutAt(seg: ReplaySegment, km: number): { coords: number[][]; point: [nu
 /** Steps a flight is cut into to follow its changing speed. */
 const PLANE_STEPS = 48
 
+/** Points per speed-up or slow-down of a leg on land. */
+const RAMP_STEPS = 16
+
 /**
- * The day's drive as a table of (seconds, share of the day drawn), at the speed of each leg: day-trip legs at
- * their own speed, flights speeding up to `planePeak` times it halfway and slowing down again.
+ * A leg on land as (seconds, km) points after its start: from `v0` up to `vmax` in `rampS` seconds at a steady
+ * acceleration, cruising, then down to `v0` in the last `rampS` seconds. A leg too short to reach `vmax`
+ * speeds up to halfway and slows down from there.
+ */
+function landLeg(km: number, v0: number, vmax: number, rampS: number): [number, number][] {
+  if (km <= 0) return [[0, 0]]
+  if (rampS <= 0 || vmax <= v0) return [[km / vmax, km]]
+  const a = (vmax - v0) / rampS
+  const full = v0 * rampS + (a * rampS * rampS) / 2
+  const tUp = 2 * full <= km ? rampS : (Math.sqrt(v0 * v0 + a * km) - v0) / a
+  const vTop = v0 + a * tUp
+  const dUp = v0 * tUp + (a * tUp * tUp) / 2
+  const cruise = (km - 2 * dUp) / vTop
+  const out: [number, number][] = []
+  for (let i = 1; i <= RAMP_STEPS; i++) {
+    const t = (tUp * i) / RAMP_STEPS
+    out.push([t, v0 * t + (a * t * t) / 2])
+  }
+  if (cruise > 0) out.push([tUp + cruise, km - dUp])
+  for (let i = 1; i <= RAMP_STEPS; i++) {
+    const t = (tUp * i) / RAMP_STEPS
+    out.push([tUp + Math.max(0, cruise) + t, km - dUp + vTop * t - (a * t * t) / 2])
+  }
+  return out
+}
+
+/**
+ * The day's drive as a table of (seconds, share of the day drawn), leg by leg: on land each leg speeds up from
+ * the start speed to its top speed (day trips have their own) and slows down before the next stop; a flight
+ * starts and ends at the top speed and reaches `planePeak` times it halfway.
  */
 type Profile = { times: number[]; draws: number[]; total: number }
 const profiles = new WeakMap<ReplayDay, { key: string; profile: Profile }>()
 
 function profileOf(day: ReplayDay, speeds: ReplaySpeeds): Profile {
-  const key = `${speeds.main}|${speeds.day}|${speeds.planePeak}`
+  const key = `${speeds.main}|${speeds.day}|${speeds.start}|${speeds.rampSeconds}|${speeds.planePeak}`
   const cached = profiles.get(day)
   if (cached?.key === key) return cached.profile
   const times = [0]
@@ -216,10 +249,19 @@ function profileOf(day: ReplayDay, speeds: ReplaySpeeds): Profile {
   let t = 0
   for (const s of day.segments) {
     const base = Math.max(0.1, s.kind === 'day' ? speeds.day : speeds.main)
-    const steps = s.transport === 'plane' ? PLANE_STEPS : 1
+    if (s.transport !== 'plane') {
+      const t0 = t
+      for (const [dt, km] of landLeg(s.km, Math.min(base, Math.max(0.1, speeds.start)), base, speeds.rampSeconds)) {
+        t = t0 + dt
+        times.push(t)
+        draws.push(s.t0 + (s.t1 - s.t0) * (s.km > 0 ? km / s.km : 1))
+      }
+      continue
+    }
+    const steps = PLANE_STEPS
     for (let i = 0; i < steps; i++) {
       // Speed at the middle of the step: 1 at the ends, planePeak in the middle (a sine in between).
-      const boost = s.transport === 'plane' ? 1 + (Math.max(1, speeds.planePeak) - 1) * Math.sin(Math.PI * ((i + 0.5) / steps)) : 1
+      const boost = 1 + (Math.max(1, speeds.planePeak) - 1) * Math.sin(Math.PI * ((i + 0.5) / steps))
       t += s.km / steps / (base * boost)
       times.push(t)
       draws.push(s.t0 + ((s.t1 - s.t0) * (i + 1)) / steps)
@@ -249,22 +291,10 @@ function drawAtTime(p: Profile, sec: number) {
 /** How long a day lasts, in seconds: a lead, the drive at each leg's speed, and a pause. */
 export function dayTiming(day: ReplayDay | undefined, speeds: ReplaySpeeds) {
   if (!day || day.segments.length === 0) return { lead: 0, draw: 0, hold: FREE_DAY_S, total: FREE_DAY_S }
-  // The ramps at each end take RAMP_S in all, so the steady part runs at exactly the chosen speeds.
-  const draw = Math.max(MIN_DRAW_S, profileOf(day, speeds).total + RAMP_S)
+  const draw = Math.max(MIN_DRAW_S, profileOf(day, speeds).total)
   return { lead: LEAD_S, draw, hold: HOLD_S, total: LEAD_S + draw + HOLD_S }
 }
 
-/**
- * Share of the drive done at share `t` of its time: steady speed, speeding up over the first `r` of the
- * time and slowing down over the last `r` (a trapezoid of speed).
- */
-function ramp(t: number, r: number) {
-  if (r <= 0) return t
-  const v = 1 / (1 - r)
-  if (t < r) return (v * t * t) / (2 * r)
-  if (t > 1 - r) return 1 - (v * (1 - t) * (1 - t)) / (2 * r)
-  return v * (t - r / 2)
-}
 
 /**
  * The replay at a position measured in days: 2.5 is halfway through the third day. After a short lead (for
@@ -292,9 +322,8 @@ export function replayFrame(replay: Replay, position: number, speeds: ReplaySpee
 
   const timing = dayTiming(day, speeds)
   const drawT = timing.draw > 0 ? Math.min(1, Math.max(0, (dayProgress * timing.total - timing.lead) / timing.draw)) : 1
-  // Eased time, then the distance covered by then at each leg's speed.
-  const eased = ramp(drawT, Math.min(0.5, RAMP_S / (timing.draw || 1)))
-  // (A short hop stretched to MIN_DRAW_S keeps the same relative speeds.)
+  // The distance covered by then at each leg's speed (a short day stretched to MIN_DRAW_S keeps its shape).
+  const eased = drawT
   const profile = profileOf(day, speeds)
   const draw = day.segments.length && profile.total > 0 ? drawAtTime(profile, eased * profile.total) : eased
   let doneCount = day.firstSegment

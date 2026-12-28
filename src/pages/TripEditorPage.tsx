@@ -372,7 +372,7 @@ function Editor({ trip }: { trip: Trip }) {
               type="button"
               disabled={days.length === 0 || Boolean(replay)}
               onClick={startReplay}
-              className="flex shrink-0 items-center gap-[5px] rounded-[7px] bg-sky-700 px-[11px] py-1.5 text-[11px] font-semibold text-white hover:bg-sky-800 disabled:opacity-40"
+              className="flex shrink-0 items-center gap-[5px] rounded-[7px] border border-slate-300 bg-surface px-[11px] py-1.5 text-[11px] font-semibold hover:border-sky-600 hover:text-sky-600 disabled:opacity-40"
             >
               ▶ {t('replay.start')}
             </button>

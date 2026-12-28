@@ -62,12 +62,17 @@
   --color-red-500: #c85a4d;
   --color-red-600: #b84e42;
   --color-red-700: #9a3f35;
+  /* Night (overnight stops): the design's coral-brown. */
+  --color-indigo-50: #f9ece8;
+  --color-indigo-200: #ebc6bd;
   --color-indigo-700: #963b2c;
+  --color-indigo-800: #7d3022;
 }
 
 html, body, #root { height: 100%; }
 /* Phones: the visible height, without the browser bars. */
 #root { height: 100dvh; }
+* { scrollbar-width: thin; scrollbar-color: var(--color-slate-300) transparent; }
 body { font-family: var(--font-sans); background: var(--color-slate-50); color: var(--color-slate-800); -webkit-font-smoothing: antialiased; }
 /* iOS zooms into inputs with text under 16px; keep them at 16px on touch screens. */
 @media (pointer: coarse) {
@@ -135,7 +140,10 @@ body { font-family: var(--font-sans); background: var(--color-slate-50); color: 
   --color-amber-400: #e6aa55;
   --color-red-50: #3d2226;
   --color-red-100: #4f2a2e;
-  --color-indigo-700: #e28378;
+  --color-indigo-50: #3a2226;
+  --color-indigo-200: #6a3a36;
+  --color-indigo-700: #f2a497;
+  --color-indigo-800: #f6b8ad;
   background: var(--color-slate-50);
   color: var(--color-slate-800);
 }

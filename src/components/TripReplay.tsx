@@ -348,7 +348,7 @@ export function TripReplay({ replay, stops, controlsHost, onDay, onClose }: Prop
   }
 
   const controls = plan && (
-    <div className="pointer-events-auto w-[calc(100vw-1.5rem)] md:w-[min(36rem,calc(100vw-30rem))] md:min-w-80 rounded-lg bg-surface/95 p-3 shadow-lg ring-1 ring-slate-200 backdrop-blur">
+    <div className="map-panel pointer-events-auto w-[calc(100vw-1.5rem)] p-3 md:w-[min(36rem,calc(100vw-30rem))] md:min-w-80">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-sm font-semibold text-slate-900">
@@ -473,15 +473,17 @@ export function TripReplay({ replay, stops, controlsHost, onDay, onClose }: Prop
         .map((s) => (
           <Marker key={s.id} longitude={s.lng} latitude={s.lat} anchor="center" style={{ zIndex: f.reachedToday.has(s.id) ? 2 : 1 }}>
             <div className="replay-pop relative flex items-center">
-              <div
-                className={`flex items-center justify-center rounded-full border-2 border-white font-bold text-white shadow ${
-                  s.dayTrip ? 'h-5 min-w-5 bg-teal-600 px-1 text-[10px]' : `h-7 w-7 text-xs ${s.nights > 0 ? 'bg-indigo-700' : 'bg-sky-600'}`
-                }`}
-              >
-                {s.label}
-              </div>
+              {s.dayTrip ? (
+                <div className="stop-badge teal !border-white shadow">{s.label}</div>
+              ) : s.nights > 0 ? (
+                <div className="overnight-marker">
+                  <span>{s.label}</span>
+                </div>
+              ) : (
+                <div className="stop-badge lg !border-white">{s.label}</div>
+              )}
               {f.reachedToday.has(s.id) && (
-                <span className="absolute left-full ml-1 whitespace-nowrap rounded bg-surface/90 px-1.5 py-0.5 text-xs font-medium text-slate-800 shadow">{s.name}</span>
+                <span className="map-panel absolute left-full ml-1.5 whitespace-nowrap !rounded-md px-1.5 py-0.5 text-xs font-semibold text-slate-800">{s.name}</span>
               )}
             </div>
           </Marker>

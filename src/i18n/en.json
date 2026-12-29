@@ -437,12 +437,10 @@
   "quick": {
     "whereStart": "Where does the trip start?",
     "whereNext": "Where next?",
-    "hint": "Set nights with − / +. Roads and driving times are worked out for you; Detailed has drag and drop, day trips, roads and transport.",
+    "hint": "Drag ⠿ to reorder, set nights with − / +. Roads and driving times are worked out for you; Detailed has day trips, roads and transport.",
     "mapHint": "Search above the map, or click the map, to add a stop.",
     "passThrough": "pass",
     "nightsHint": "Nights spent here (pass: just driving through)",
-    "moveUp": "Move up",
-    "moveDown": "Move down",
     "mode": "Editor view",
     "modeName": {
       "simple": "Simple",

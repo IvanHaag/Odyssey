@@ -437,12 +437,10 @@
   "quick": {
     "whereStart": "¿Dónde empieza el viaje?",
     "whereNext": "¿Y después?",
-    "hint": "Ajusta las noches con − / +. Las rutas y los tiempos se calculan solos; en Detallado puedes arrastrar, crear excursiones y cambiar rutas y transporte.",
+    "hint": "Arrastra ⠿ para reordenar y ajusta las noches con − / +. Las rutas y los tiempos se calculan solos; en Detallado puedes crear excursiones y cambiar rutas y transporte.",
     "mapHint": "Busca sobre el mapa, o haz clic en el mapa, para añadir una parada.",
     "passThrough": "paso",
     "nightsHint": "Noches aquí (paso: solo de paso)",
-    "moveUp": "Subir",
-    "moveDown": "Bajar",
     "mode": "Vista del editor",
     "modeName": {
       "simple": "Simple",

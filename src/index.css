@@ -204,10 +204,6 @@ body { font-family: var(--font-sans); background: var(--color-slate-50); color: 
 .topbar :is(a, button):hover { color: var(--frame-text); }
 .topbar :focus-visible { outline: 2px solid var(--frame-text); outline-offset: 2px; }
 .topbar .brand { color: var(--frame-text); font-family: var(--font-serif); font-size: 21px; font-weight: 600; letter-spacing: -0.02em; }
-.topbar .brand-mark {
-  width: 29px; height: 29px; display: grid; place-items: center; color: var(--frame-deep); background: var(--frame-muted);
-  border-radius: 9px 9px 9px 3px; transform: rotate(-2deg);
-}
 .topbar .crumb-current { color: var(--frame-text); font-weight: 500; }
 .topbar .top-divider { width: 1px; height: 19px; background: var(--frame-edge); }
 .topbar .top-pill { border: 1px solid var(--frame-edge); border-radius: 8px; }

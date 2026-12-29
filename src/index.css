@@ -208,6 +208,7 @@ body { font-family: var(--font-sans); background: var(--color-slate-50); color: 
 .topbar .top-divider { width: 1px; height: 19px; background: var(--frame-edge); }
 .topbar .top-pill { border: 1px solid var(--frame-edge); border-radius: 8px; }
 .topbar .top-link { border-radius: 8px; padding: 6px 10px; font-size: 12px; font-weight: 600; }
+@media (max-width: 639px) { .topbar .top-link { padding-inline: 6px; } }
 .topbar .top-link:hover { background: color-mix(in srgb, var(--frame-text) 12%, var(--frame)); }
 
 /* Sidebar: powder blue (deep plum in dark mode), set off from the map by an edge and a shadow. */

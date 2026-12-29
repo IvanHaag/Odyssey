@@ -21,7 +21,8 @@ export function AppHeader({ children }: { children?: ReactNode }) {
       <div className="flex min-w-0 items-center gap-3 md:gap-[22px]">
         <Link to="/" className="brand inline-flex shrink-0 items-center gap-[9px]">
           <BrandMark className="h-10 w-10" />
-          {t('app.name')}
+          {/* Phones have no room for the name beside the links; signing out shrinks to an icon there too. */}
+          <span className="max-sm:sr-only">{t('app.name')}</span>
         </Link>
         {children && <nav className="hidden min-w-0 items-center gap-2.5 text-[13px] sm:flex">{children}</nav>}
       </div>
@@ -36,8 +37,11 @@ export function AppHeader({ children }: { children?: ReactNode }) {
         <span className="top-divider mx-[3px] hidden md:block" />
         <ThemeToggle />
         <LanguageToggle />
-        <button className="top-link" onClick={() => void supabase.auth.signOut()}>
-          {t('nav.signOut')}
+        <button className="top-link" title={t('nav.signOut')} onClick={() => void supabase.auth.signOut()}>
+          <span className="max-sm:sr-only">{t('nav.signOut')}</span>
+          <svg aria-hidden viewBox="0 0 24 24" className="h-[18px] w-[18px] sm:hidden" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
+          </svg>
         </button>
       </div>
     </header>

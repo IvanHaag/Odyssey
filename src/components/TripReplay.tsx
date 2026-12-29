@@ -5,7 +5,7 @@ import { Layer, Marker, Source, useMap } from 'react-map-gl/maplibre'
 import { LngLat, Marker as MlMarker, type ExpressionSpecification } from 'maplibre-gl'
 import { bounds } from '../lib/geo'
 import { dayDuration, dayLineKm, dayPointAt, replayFrame, type Replay, type ReplaySpeeds, type ReplayDay, type ReplayFrame } from '../lib/replay'
-import { setReplaySettings, useReplaySettings } from '../lib/replaySettings'
+import type { ReplaySettings } from '../lib/replaySettings'
 import { TRANSPORT_EMOJI } from '../lib/transport'
 import { DAY_TRIP_COLOR, ROUTE_COLOR } from '../lib/palette'
 
@@ -18,6 +18,8 @@ type Props = {
   controlsHost: HTMLElement | null
   /** The day on screen changed (1-based day number). */
   onDay?: (day: number) => void
+  settings: ReplaySettings
+  onSettings: (patch: Partial<ReplaySettings>) => void
   onClose: () => void
 }
 
@@ -132,14 +134,14 @@ const DAY = DAY_TRIP_COLOR
  * Plays the trip back on the map: day by day the road trace draws itself along the saved routes, and the
  * stops appear as the trace reaches them. Rendered inside <TripMap> (it needs the map).
  */
-export function TripReplay({ replay, stops, controlsHost, onDay, onClose }: Props) {
+export function TripReplay({ replay, stops, controlsHost, onDay, settings, onSettings, onClose }: Props) {
   const { t, i18n } = useTranslation()
   const { current: map } = useMap()
   const n = replay.days.length
   const [position, setPosition] = useState(0)
   const [playing, setPlaying] = useState(true)
-  // Speed and zoom come from Settings (kept on this device) and apply live.
-  const { kmPerSecond, dayTripKmPerSecond, startKmPerSecond, rampSeconds, planePeak, closeZoom, zoomOut, minZoom } = useReplaySettings()
+  // The trip's settings apply live, also mid-replay.
+  const { kmPerSecond, dayTripKmPerSecond, startKmPerSecond, rampSeconds, planePeak, closeZoom, zoomOut, minZoom } = settings
   const speeds = useMemo<ReplaySpeeds>(
     () => ({ main: kmPerSecond, day: dayTripKmPerSecond, start: startKmPerSecond, rampSeconds, planePeak }),
     [kmPerSecond, dayTripKmPerSecond, startKmPerSecond, rampSeconds, planePeak],
@@ -411,7 +413,7 @@ export function TripReplay({ replay, stops, controlsHost, onDay, onClose }: Prop
         </div>
         <select
           value={kmPerSecond}
-          onChange={(e) => setReplaySettings({ kmPerSecond: Number(e.target.value) })}
+          onChange={(e) => onSettings({ kmPerSecond: Number(e.target.value) })}
           aria-label={t('replay.speed')}
           title={t('replay.speed')}
           className="shrink-0 rounded border border-slate-300 bg-surface px-1 py-1 text-xs"

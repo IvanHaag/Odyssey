@@ -329,7 +329,11 @@
     "speed": "Velocidad (km por segundo)",
     "freeDay": "Día libre",
     "ofTotal": "de {{km}} km",
-    "kmPerSecond": "{{n}} km/s"
+    "kmPerSecond": "{{n}} km/s",
+    "tripSettings": "Ajustes de repetición de este viaje",
+    "tripSettingsAbout": "Solo cambia este viaje, para todo su grupo.",
+    "moreSettings": "Más ajustes",
+    "useGeneral": "Usar mis ajustes generales"
   },
   "theme": {
     "label": "Tema",
@@ -406,9 +410,9 @@
     "default": "por defecto {{value}}",
     "replay": {
       "title": "Repetición",
-      "about": "Se guarda en este dispositivo. Los cambios se aplican al instante, también a una repetición en curso.",
+      "about": "Son tus valores por defecto, guardados en este dispositivo. Cada viaje nuevo empieza con una copia; ajusta un viaje concreto con el botón junto a Repetir.",
       "kmPerSecond": "Velocidad máxima (ruta principal)",
-      "kmPerSecondHelp": "Velocidad de crucero en la ruta principal, en km por segundo de repetición. El menú de velocidad del reproductor también la cambia.",
+      "kmPerSecondHelp": "Velocidad de crucero en la ruta principal, en km por segundo de repetición.",
       "closeZoom": "Zoom cercano",
       "closeZoomHelp": "Qué tan cerca está la cámara al empezar y terminar cada día. Más alto es más cerca (11 ≈ una ciudad, 7 ≈ una provincia).",
       "zoomOut": "Alejamiento a mitad del día",

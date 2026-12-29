@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
+import { useGoBack } from '../lib/goBack'
 import { supabase } from '../lib/supabase'
 import { LanguageToggle } from './LanguageToggle'
 import { ThemeToggle } from './ThemeToggle'
@@ -13,6 +14,8 @@ export function BrandMark({ className }: { className: string }) {
 /** Top bar: brand, breadcrumbs (children), and the groups, settings, theme, language and sign-out links. */
 export function AppHeader({ children }: { children?: ReactNode }) {
   const { t } = useTranslation()
+  const inSettings = useLocation().pathname === '/settings'
+  const goBack = useGoBack()
   return (
     <header className="topbar relative z-50 flex h-[54px] shrink-0 items-center gap-3 px-3 md:gap-[22px] md:px-[18px]">
       <div className="flex min-w-0 items-center gap-3 md:gap-[22px]">
@@ -24,7 +27,12 @@ export function AppHeader({ children }: { children?: ReactNode }) {
       </div>
       <div className="ml-auto flex shrink-0 items-center gap-1 md:gap-[7px]">
         <Link to="/group" className="top-link">{t('nav.group')}</Link>
-        <Link to="/settings" className="top-link">{t('nav.settings')}</Link>
+        {/* On the settings page the same button closes it. */}
+        {inSettings ? (
+          <button type="button" aria-pressed onClick={goBack} className="top-link">{t('nav.settings')}</button>
+        ) : (
+          <Link to="/settings" className="top-link">{t('nav.settings')}</Link>
+        )}
         <span className="top-divider mx-[3px] hidden md:block" />
         <ThemeToggle />
         <LanguageToggle />

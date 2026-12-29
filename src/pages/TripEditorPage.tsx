@@ -19,6 +19,8 @@ import { PlaceList, type PlaceRow } from '../components/PlaceList'
 import { categoryForKind, effectiveAttachment, nearestAttachment, PLACE_ICONS, placeCategory, placeDays } from '../lib/places'
 import { TripReplay, type ReplayStop } from '../components/TripReplay'
 import { buildReplay, type Replay } from '../lib/replay'
+import { TripReplaySettings } from '../components/TripReplaySettings'
+import { useTripReplaySettings } from '../lib/tripReplay'
 import { TripMap, type RouteClick } from '../components/TripMap'
 import {
   useAddPlace,
@@ -67,7 +69,7 @@ export function TripEditorPage() {
         </div>
       </Shell>
     )
-  return <Editor trip={trip.data} />
+  return <Editor key={trip.data.id} trip={trip.data} />
 }
 
 function Shell({ children }: { children: ReactNode }) {
@@ -97,7 +99,7 @@ function Editor({ trip }: { trip: Trip }) {
   // Simple shows the quick route list where detailed shows the full stop list (drag and drop, day trips, roads).
   const [rawTab, setTab] = useState<'route' | 'days' | 'stops' | 'places'>(() => (simple ? 'route' : 'days'))
   const tab = simple && rawTab === 'stops' ? 'route' : !simple && rawTab === 'route' ? 'stops' : rawTab
-  const tabs = simple ? (['route', 'days', 'places'] as const) : (['days', 'stops', 'places'] as const)
+  const tabs = simple ? (['route', 'days', 'places'] as const) : (['stops', 'days', 'places'] as const)
   const places = usePlaces(trip.id)
   const addPlace = useAddPlace(trip.id)
   const updatePlace = useUpdatePlace(trip.id)
@@ -125,6 +127,8 @@ function Editor({ trip }: { trip: Trip }) {
   const [legEdit, setLegEdit] = useState<{ legId: string; draft: LegDraft | null } | null>(null)
   // Replay: frozen when it starts, so edits made meanwhile don't restart it.
   const [replay, setReplay] = useState<{ replay: Replay; stops: ReplayStop[] } | null>(null)
+  const replaySettings = useTripReplaySettings(trip)
+  const [showReplaySettings, setShowReplaySettings] = useState(false)
   const [replayDay, setReplayDay] = useState<number | null>(null)
   const [replayHost, setReplayHost] = useState<HTMLDivElement | null>(null)
   const onHits = useCallback((h: SearchHit[]) => {
@@ -391,6 +395,7 @@ function Editor({ trip }: { trip: Trip }) {
                 .filter(Boolean)
                 .join(' · ')}
             </p>
+            <div className="flex shrink-0 gap-1.5">
             <button
               type="button"
               disabled={days.length === 0 || Boolean(replay)}
@@ -399,7 +404,32 @@ function Editor({ trip }: { trip: Trip }) {
             >
               ▶ {t('replay.start')}
             </button>
+            <button
+              type="button"
+              aria-expanded={showReplaySettings}
+              aria-controls="trip-replay-settings"
+              aria-label={t('replay.tripSettings')}
+              title={t('replay.tripSettings')}
+              onClick={() => setShowReplaySettings((v) => !v)}
+              className={`rounded-[7px] border px-2 py-1.5 text-[11px] font-semibold hover:border-sky-600 hover:text-sky-600 ${showReplaySettings ? 'border-sky-600 bg-sky-100 text-sky-700' : 'border-slate-300 bg-surface'}`}
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>
+                <path d="M4 7h9M19 7h1M4 17h1M11 17h9" />
+                <circle cx="16" cy="7" r="2.6" />
+                <circle cx="8" cy="17" r="2.6" />
+              </svg>
+            </button>
+            </div>
           </div>
+          {showReplaySettings && (
+            <TripReplaySettings
+              settings={replaySettings.settings}
+              general={replaySettings.general}
+              error={replaySettings.error}
+              onChange={replaySettings.change}
+              onClose={() => setShowReplaySettings(false)}
+            />
+          )}
 
           <div className="tab-bar flex h-[47px] shrink-0 items-stretch gap-[22px] border-b border-slate-200 px-4 md:px-5">
             {tabs.map((k) => (
@@ -567,6 +597,8 @@ function Editor({ trip }: { trip: Trip }) {
                 stops={replay.stops}
                 controlsHost={replayHost}
                 onDay={setReplayDay}
+                settings={replaySettings.settings}
+                onSettings={replaySettings.change}
                 onClose={() => {
                   setReplay(null)
                   setReplayDay(null)

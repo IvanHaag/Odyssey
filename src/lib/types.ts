@@ -1,3 +1,5 @@
+import type { ReplaySettings } from './replaySettings'
+
 export type StopKind = 'start' | 'pass' | 'overnight' | 'end'
 
 export type Group = { id: string; name: string }
@@ -9,6 +11,8 @@ export type Trip = {
   description: string | null
   start_date: string | null
   end_date: string | null
+  /** The trip's own replay settings; null = the viewer's general ones (lib/tripReplay.ts). */
+  replay_settings: Partial<ReplaySettings> | null
   created_at: string
   updated_at: string
 }

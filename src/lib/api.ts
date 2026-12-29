@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { getReplaySettings } from './replaySettings'
 import { supabase } from './supabase'
 import { modesFor } from './transport'
 import type { DayTrip, Group, Leg, NewPlace, NewStop, Place, Stop, Transport, Trip, TripWithStops } from './types'
@@ -63,7 +64,7 @@ export function useCreateTrip() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: async (input: { group_id: string; title: string }) =>
-      check<Trip>(await supabase.from('trips').insert(input).select('*').single()),
+      check<Trip>(await supabase.from('trips').insert({ ...input, replay_settings: getReplaySettings() }).select('*').single()),
     onSuccess: () => qc.invalidateQueries({ queryKey: keys.trips }),
   })
 }
@@ -71,7 +72,7 @@ export function useCreateTrip() {
 export function useUpdateTrip(id: string) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async (patch: Partial<Pick<Trip, 'title' | 'description' | 'start_date' | 'end_date'>>) =>
+    mutationFn: async (patch: Partial<Pick<Trip, 'title' | 'description' | 'start_date' | 'end_date' | 'replay_settings'>>) =>
       check<Trip>(await supabase.from('trips').update(patch).eq('id', id).select('*').single()),
     onSuccess: (trip) => {
       qc.setQueryData(keys.trip(id), trip)

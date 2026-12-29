@@ -2,9 +2,8 @@ import { useSyncExternalStore } from 'react'
 import { REPLAY_SPEEDS } from './replay'
 
 /**
- * Replay tuning, kept on this device (localStorage). Changes apply straight away, also to a replay that is
- * already playing, so values can be tried quickly. Once the family settles on limits, the ranges below can be
- * narrowed and these stay as the user's own preferences.
+ * Replay tuning. The general settings (Settings page) are kept on this device (localStorage); a new trip starts
+ * with a copy of them, which its own panel then changes (lib/tripReplay.ts, column trips.replay_settings).
  */
 export type ReplaySettings = {
   /** Top speed on the main route, in km per second of replay. */
@@ -36,6 +35,8 @@ export const REPLAY_DEFAULTS: ReplaySettings = {
   minZoom: 0,
 }
 
+export const REPLAY_FIELDS = Object.keys(REPLAY_DEFAULTS) as (keyof ReplaySettings)[]
+
 /** Allowed ranges (the settings sliders use them; stored values are clamped to them). */
 export const REPLAY_LIMITS: Record<keyof ReplaySettings, { min: number; max: number; step: number }> = {
   kmPerSecond: { min: 5, max: 500, step: 5 },
@@ -51,10 +52,17 @@ export const REPLAY_LIMITS: Record<keyof ReplaySettings, { min: number; max: num
 const KEY = 'odyssey-replay'
 const listeners = new Set<() => void>()
 
-const clamp = (k: keyof ReplaySettings, v: unknown) => {
+const clamp = (k: keyof ReplaySettings, v: unknown, fallback = REPLAY_DEFAULTS) => {
   const { min, max } = REPLAY_LIMITS[k]
-  const n = typeof v === 'number' && Number.isFinite(v) ? v : REPLAY_DEFAULTS[k]
+  const n = typeof v === 'number' && Number.isFinite(v) ? v : fallback[k]
   return Math.min(max, Math.max(min, n))
+}
+
+/** Stored settings made safe to use: missing or unusable values come from `fallback`, the rest is kept in range. */
+export function cleanReplaySettings(stored: Partial<Record<keyof ReplaySettings, unknown>> | null, fallback = REPLAY_DEFAULTS): ReplaySettings {
+  const out = { ...fallback }
+  for (const k of REPLAY_FIELDS) out[k] = clamp(k, stored?.[k], fallback)
+  return out
 }
 
 function read(): ReplaySettings {
@@ -64,12 +72,12 @@ function read(): ReplaySettings {
   } catch {
     // Unreadable: defaults.
   }
-  const out = { ...REPLAY_DEFAULTS }
-  for (const k of Object.keys(REPLAY_DEFAULTS) as (keyof ReplaySettings)[]) out[k] = clamp(k, stored[k])
-  return out
+  return cleanReplaySettings(stored)
 }
 
 let current = read()
+
+export const getReplaySettings = () => current
 
 export function setReplaySettings(patch: Partial<ReplaySettings>) {
   const next = { ...current }

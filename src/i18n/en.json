@@ -329,7 +329,11 @@
     "speed": "Speed (km per second)",
     "freeDay": "Free day",
     "ofTotal": "of {{km}} km",
-    "kmPerSecond": "{{n}} km/s"
+    "kmPerSecond": "{{n}} km/s",
+    "tripSettings": "Replay settings for this trip",
+    "tripSettingsAbout": "Only this trip changes, for everyone in its group.",
+    "moreSettings": "More settings",
+    "useGeneral": "Use my general settings"
   },
   "theme": {
     "label": "Theme",
@@ -406,9 +410,9 @@
     "default": "default {{value}}",
     "replay": {
       "title": "Replay",
-      "about": "Saved on this device. Changes apply right away, also to a replay that is playing.",
+      "about": "These are your defaults, saved on this device. Each new trip starts with a copy; tune a single trip with the button next to Replay.",
       "kmPerSecond": "Top speed (main route)",
-      "kmPerSecondHelp": "Cruising speed on the main route, in km per second of replay. The speed menu in the replay player changes this too.",
+      "kmPerSecondHelp": "Cruising speed on the main route, in km per second of replay.",
       "closeZoom": "Close zoom",
       "closeZoomHelp": "How close the camera is at the start and end of each day. Higher is closer (11 ≈ a town, 7 ≈ a province).",
       "zoomOut": "Zoom out mid-drive",

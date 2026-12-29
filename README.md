@@ -1,6 +1,6 @@
 # Odyssey
 
-A map of our family road trips: stops, overnights, the routes between them, and points of interest.
+A map of our road trips: stops, overnights, the routes between them, and points of interest.
 
 React + TypeScript + Vite, Supabase (Postgres + PostGIS, Auth, RLS), MapLibre, hosted on Netlify. English and Spanish.
 

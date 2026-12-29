@@ -1,12 +1,12 @@
 {
   "app": {
     "name": "Odyssey",
-    "tagline": "Our family road trips, on one map"
+    "tagline": "Our road trips, on one map"
   },
   "nav": {
     "trips": "Trips",
     "signOut": "Sign out",
-    "group": "Family",
+    "group": "Groups",
     "settings": "Settings"
   },
   "auth": {
@@ -17,13 +17,13 @@
     "forgot": "Forgot password?",
     "notConfigured": "Supabase is not configured yet. Copy .env.example to .env and fill in the project URL and anon key.",
     "invalidCredentials": "Wrong email or password.",
-    "inviteOnly": "Odyssey is invite-only. Ask the family group owner for an invite.",
+    "inviteOnly": "Odyssey is an invite-only beta. Open the link in your invite email to join.",
     "resetTitle": "Reset your password",
     "resetIntro": "Enter your email and we'll send you a link to choose a new password.",
     "resetSend": "Send reset link",
     "resetSent": "If that email has an account, a reset link is on its way. Check your inbox (and spam).",
     "backToSignIn": "Back to sign in",
-    "linkExpired": "This link has expired or was already used. Request a new one below, or ask the owner to send the invite again.",
+    "linkExpired": "This link has expired or was already used. Request a new one below.",
     "linkInvalid": "This page needs a link from an invite or password-reset email.",
     "welcomeTitle": "Welcome to Odyssey",
     "welcomeIntro": "You were invited as {{email}}. Choose your name and a password to finish.",
@@ -41,19 +41,20 @@
     "empty": "No trips yet.",
     "new": "New trip",
     "newPlaceholder": "Trip name, e.g. Summer 2024 Portugal",
-    "noGroup": "You are not in a family group yet. Create one to start adding trips (you become its owner), or ask the owner of an existing group to invite you.",
+    "noGroup": "You aren't in a group yet. Create one for your family or friends to start adding trips, then invite them.",
     "stopsCount_one": "{{count}} stop",
     "stopsCount_other": "{{count}} stops",
     "nightsCount_one": "{{count}} night",
     "nightsCount_other": "{{count}} nights",
     "approxKm": "~{{km}} km straight-line",
-    "defaultGroupName": "Family",
     "groupName": "Group name",
     "createGroup": "Create group",
     "legsWithoutRoute_one": "{{count}} leg without route",
     "legsWithoutRoute_other": "{{count}} legs without route",
     "dayTripKm": "+{{km}} day trips",
-    "untitled": "New trip"
+    "untitled": "New trip",
+    "groupPlaceholder": "e.g. The Smiths, Patagonia crew",
+    "inGroup": "In group"
   },
   "language": "Language",
   "common": {
@@ -84,7 +85,7 @@
     "dragHandle": "Drag to reorder",
     "straightKm": "{{km}} km straight-line",
     "deleteTrip": "Delete this trip",
-    "deleteTripConfirm": "Delete this trip and all its stops for everyone in the family? This cannot be undone.",
+    "deleteTripConfirm": "Delete this trip and all its stops for everyone in the group? This cannot be undone.",
     "routing": "calculating route…",
     "routingCount_one": "Calculating {{count}} route…",
     "routingCount_other": "Calculating {{count}} routes…",
@@ -337,7 +338,6 @@
     "dark": "dark"
   },
   "group": {
-    "none": "You aren't in a family group yet.",
     "members": "Members",
     "you": "you",
     "yourName": "Your name",
@@ -349,18 +349,11 @@
     "statusInvited": "Invited",
     "remove": "Remove",
     "confirmRemove": "Yes, remove",
-    "invite": "Invite someone",
-    "inviteIntro": "They get an email with a link to choose their password. Everyone in the group can see and edit all trips.",
-    "nameOptional": "Name (optional)",
-    "sendInvite": "Send invite",
-    "inviteSent": "Invite sent to {{email}}.",
-    "added": "{{email}} already had an account and was added to the group.",
-    "resendHint": "Invite not arriving? Send it again: someone who hasn't accepted yet gets a fresh link.",
     "onlyOwnerInvites": "Only the group owner can invite people.",
     "notConfigured": "Invites are not set up on the server yet (SUPABASE_SERVICE_ROLE_KEY is missing).",
-    "alreadyMember": "That person is already in the group.",
-    "badEmail": "That email address doesn't look right.",
-    "inviteFailed": "The invite could not be sent."
+    "another": "Create another group, for other people you travel with.",
+    "leave": "Leave",
+    "confirmLeave": "Yes, leave"
   },
   "import": {
     "link": "Import from Google Timeline or GPX",
@@ -449,6 +442,52 @@
     "modeHint": {
       "simple": "Just the route: places in order and nights at each",
       "detailed": "Every tool: drag and drop, day trips, roads and transport"
+    }
+  },
+  "invite": {
+    "popupTitle": "You have an invite",
+    "popupText": "{{inviter}} invited you to join the group \"{{group}}\".",
+    "popupNote": "Everyone in a group can see and edit all its trips.",
+    "someone": "Someone",
+    "accept": "Accept",
+    "decline": "Decline",
+    "respondFailed": "That did not work. The invite may have been withdrawn; reload and try again.",
+    "notAvailable": "This invite has expired, was withdrawn or was already used. If you have an account, sign in; otherwise ask for a new invite.",
+    "loadFailed": "The invite could not be loaded. Reload the page to try again.",
+    "otherAccount": "You are signed in as {{current}}, but this invite is for {{email}}.",
+    "switchAccount": "Sign out and continue",
+    "stay": "Stay signed in",
+    "joinGroup": "{{inviter}} invited you to the group \"{{group}}\".",
+    "joinBeta": "{{inviter}} invited you to try the beta.",
+    "createAccount": "Create your account to continue.",
+    "signIn": "Sign in to continue.",
+    "createButton": "Create account",
+    "hasAccount": "You already have an account. Enter its password to sign in.",
+    "groupTitle": "Invite to this group",
+    "groupIntro": "They get an email with a link to create an account or sign in, then choose whether to join. Everyone in the group can see and edit all its trips.",
+    "betaTitle": "Invite to the beta",
+    "betaIntro": "For friends who will make their own groups. They get an account but don't join any of yours.",
+    "send": "Send invite",
+    "sending": "Sending…",
+    "sent": "Invite sent to {{email}}.",
+    "resend": "Send again",
+    "revoke": "Withdraw",
+    "status": {
+      "pending": "Waiting",
+      "accepted": "Joined",
+      "declined": "Declined",
+      "expired": "Expired"
+    },
+    "errors": {
+      "invites_not_configured": "Invites are not set up on the server yet (SUPABASE_SERVICE_ROLE_KEY is missing).",
+      "mail_not_configured": "Email is not set up on the server yet (the SMTP settings are missing).",
+      "mail_failed": "The email could not be sent. Try again in a moment.",
+      "already_member": "That person is already in the group.",
+      "has_account": "That person already has an account.",
+      "bad_email": "That email address doesn't look right.",
+      "too_many_invites": "You have sent a lot of invites today. Try again tomorrow.",
+      "sent_just_now": "An invite was sent to that address a moment ago. Wait a couple of minutes before sending another.",
+      "forbidden": "You are not allowed to send this invite."
     }
   }
 }

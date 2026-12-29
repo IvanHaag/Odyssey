@@ -2,8 +2,9 @@ import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import { AppHeader } from '../components/AppHeader'
+import { CreateGroup } from '../components/CreateGroup'
 import { TripMap, type MapTrip } from '../components/TripMap'
-import { useCreateGroup, useCreateTrip, useGroups, useTrips } from '../lib/api'
+import { useCreateTrip, useGroups, useTrips } from '../lib/api'
 import { buildItinerary } from '../lib/itinerary'
 import { distanceSummary } from '../lib/summary'
 import type { TripWithStops } from '../lib/types'
@@ -18,7 +19,9 @@ export function TripsPage() {
   const createTrip = useCreateTrip()
   const [title, setTitle] = useState('')
 
-  const group = groups.data?.[0]
+  const [groupId, setGroupId] = useState<string | null>(null)
+  const group = groups.data?.find((g) => g.id === groupId) ?? groups.data?.[0]
+  const severalGroups = (groups.data?.length ?? 0) > 1
   const mapTrips: MapTrip[] = (trips.data ?? []).map((trip, i) => {
     const itinerary = buildItinerary(trip.stops, trip.day_trips)
     return {
@@ -46,9 +49,9 @@ export function TripsPage() {
           <h2 className="trip-title !text-[26px]">{t('trips.title')}</h2>
 
           {groups.isSuccess && !group ? (
-            <CreateGroup />
+            <CreateGroup intro={t('trips.noGroup')} />
           ) : (
-            <form onSubmit={onCreate} className="flex gap-2">
+            <form onSubmit={onCreate} className="flex flex-wrap gap-2">
               <input
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
@@ -62,6 +65,14 @@ export function TripsPage() {
               >
                 {t('trips.new')}
               </button>
+              {severalGroups && (
+                <label className="flex w-full items-center gap-2 text-xs text-slate-600">
+                  {t('trips.inGroup')}
+                  <select value={group?.id} onChange={(e) => setGroupId(e.target.value)} className="min-w-0 flex-1 rounded border border-slate-200 bg-surface px-2 py-1">
+                    {groups.data?.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+                  </select>
+                </label>
+              )}
             </form>
           )}
           {createTrip.error && <p className="text-sm text-red-600">{createTrip.error.message}</p>}
@@ -71,7 +82,7 @@ export function TripsPage() {
 
           <ul className="space-y-2">
             {trips.data?.map((trip, i) => (
-              <TripCard key={trip.id} trip={trip} color={COLORS[i % COLORS.length]} />
+              <TripCard key={trip.id} trip={trip} groupName={severalGroups ? groups.data?.find((g) => g.id === trip.group_id)?.name : undefined} color={COLORS[i % COLORS.length]} />
             ))}
           </ul>
         </aside>
@@ -83,7 +94,7 @@ export function TripsPage() {
   )
 }
 
-function TripCard({ trip, color }: { trip: TripWithStops; color: string }) {
+function TripCard({ trip, color, groupName }: { trip: TripWithStops; color: string; groupName?: string }) {
   const { t, i18n } = useTranslation()
   const nights = trip.stops.reduce((sum, s) => sum + s.nights, 0)
   const distanceText = distanceSummary(t, i18n.resolvedLanguage, trip.stops, trip.day_trips, trip.legs)
@@ -97,6 +108,7 @@ function TripCard({ trip, color }: { trip: TripWithStops; color: string }) {
           <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: color }} />
           <span className="truncate font-serif text-[17px] font-semibold">{trip.title}</span>
         </div>
+        {groupName && <p className="mt-1 truncate text-xs font-medium text-slate-600">{groupName}</p>}
         {dates && <p className="mt-1 text-xs text-slate-500">{dates}</p>}
         <p className="mt-1 text-xs text-slate-600">
           {[
@@ -109,39 +121,5 @@ function TripCard({ trip, color }: { trip: TripWithStops; color: string }) {
         </p>
       </Link>
     </li>
-  )
-}
-
-function CreateGroup() {
-  const { t } = useTranslation()
-  const createGroup = useCreateGroup()
-  const [name, setName] = useState(t('trips.defaultGroupName'))
-
-  return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault()
-        if (name.trim()) createGroup.mutate(name.trim())
-      }}
-      className="space-y-2 rounded bg-amber-50 p-3 text-sm"
-    >
-      <p className="text-amber-900">{t('trips.noGroup')}</p>
-      <div className="flex gap-2">
-        <input
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          maxLength={80}
-          aria-label={t('trips.groupName')}
-          className="min-w-0 flex-1 rounded border border-slate-300 bg-surface px-3 py-1.5"
-        />
-        <button
-          disabled={!name.trim() || createGroup.isPending}
-          className="rounded bg-sky-700 px-3 py-1.5 font-medium text-white disabled:opacity-50"
-        >
-          {t('trips.createGroup')}
-        </button>
-      </div>
-      {createGroup.error && <p className="text-red-600">{createGroup.error.message}</p>}
-    </form>
   )
 }

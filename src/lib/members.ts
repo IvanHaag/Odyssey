@@ -38,18 +38,6 @@ export function useMembers(groupId: string | undefined) {
   })
 }
 
-export function useInvite(groupId: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (input: { email: string; display_name?: string }) =>
-      call<{ ok: true; invited: boolean }>({
-        method: 'POST',
-        body: JSON.stringify({ group_id: groupId, ...input, redirect_to: window.location.origin }),
-      }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: membersKey(groupId) }),
-  })
-}
-
 /** Owners remove anyone; RLS also lets a member remove themselves. */
 export function useRemoveMember(groupId: string) {
   const qc = useQueryClient()
@@ -58,7 +46,9 @@ export function useRemoveMember(groupId: string) {
       const { error } = await supabase.from('group_members').delete().eq('group_id', groupId).eq('user_id', userId)
       if (error) throw new Error(error.message)
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: membersKey(groupId) }),
+    // Leaving a group takes its trips along.
+    onSuccess: () =>
+      Promise.all([['members'], ['groups'], ['trips']].map((queryKey) => qc.invalidateQueries({ queryKey }))),
   })
 }
 

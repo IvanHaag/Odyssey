@@ -10,6 +10,7 @@ const functions: Record<string, string> = {
   '/api/route': '/netlify/functions/route.mts',
   '/api/pois': '/netlify/functions/pois.mts',
   '/api/members': '/netlify/functions/members.mts',
+  '/api/invites': '/netlify/functions/invites.mts',
 }
 
 function netlifyFunctionsDev(env: Record<string, string>): Plugin {
@@ -19,7 +20,7 @@ function netlifyFunctionsDev(env: Record<string, string>): Plugin {
     configureServer(server) {
       Object.assign(process.env, env)
       server.middlewares.use(async (req: IncomingMessage, res, next) => {
-        const url = new URL(req.url ?? '/', 'http://localhost')
+        const url = new URL(req.url ?? '/', `http://${req.headers.host ?? 'localhost'}`)
         const file = functions[url.pathname]
         if (!file) return next()
         try {

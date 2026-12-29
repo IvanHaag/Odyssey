@@ -1,12 +1,12 @@
 {
   "app": {
     "name": "Odyssey",
-    "tagline": "Nuestros viajes en familia, en un solo mapa"
+    "tagline": "Nuestros viajes por carretera, en un solo mapa"
   },
   "nav": {
     "trips": "Viajes",
     "signOut": "Cerrar sesión",
-    "group": "Familia",
+    "group": "Grupos",
     "settings": "Ajustes"
   },
   "auth": {
@@ -17,13 +17,13 @@
     "forgot": "¿Olvidaste tu contraseña?",
     "notConfigured": "Supabase todavía no está configurado. Copia .env.example a .env y completa la URL del proyecto y la anon key.",
     "invalidCredentials": "Correo o contraseña incorrectos.",
-    "inviteOnly": "Odyssey es solo por invitación. Pide una invitación al propietario del grupo familiar.",
+    "inviteOnly": "Odyssey es una beta solo por invitación. Abre el enlace de tu correo de invitación para entrar.",
     "resetTitle": "Restablecer la contraseña",
     "resetIntro": "Escribe tu correo y te enviaremos un enlace para elegir una contraseña nueva.",
     "resetSend": "Enviar enlace",
     "resetSent": "Si ese correo tiene una cuenta, el enlace ya está en camino. Revisa tu bandeja de entrada (y el spam).",
     "backToSignIn": "Volver a iniciar sesión",
-    "linkExpired": "Este enlace caducó o ya se usó. Pide uno nuevo abajo, o pide al propietario que te reenvíe la invitación.",
+    "linkExpired": "Este enlace caducó o ya se usó. Pide uno nuevo abajo.",
     "linkInvalid": "Esta página necesita el enlace de un correo de invitación o de restablecimiento.",
     "welcomeTitle": "Bienvenido a Odyssey",
     "welcomeIntro": "Te invitaron como {{email}}. Elige tu nombre y una contraseña para terminar.",
@@ -41,19 +41,20 @@
     "empty": "Todavía no hay viajes.",
     "new": "Nuevo viaje",
     "newPlaceholder": "Nombre del viaje, p. ej. Verano 2024 Portugal",
-    "noGroup": "Todavía no estás en un grupo familiar. Crea uno para empezar a añadir viajes (serás su propietario), o pide al propietario de un grupo existente que te invite.",
+    "noGroup": "Todavía no estás en un grupo. Crea uno para tu familia o tus amigos, empieza a añadir viajes e invítalos.",
     "stopsCount_one": "{{count}} parada",
     "stopsCount_other": "{{count}} paradas",
     "nightsCount_one": "{{count}} noche",
     "nightsCount_other": "{{count}} noches",
     "approxKm": "~{{km}} km en línea recta",
-    "defaultGroupName": "Familia",
     "groupName": "Nombre del grupo",
     "createGroup": "Crear grupo",
     "legsWithoutRoute_one": "{{count}} tramo sin ruta",
     "legsWithoutRoute_other": "{{count}} tramos sin ruta",
     "dayTripKm": "+{{km}} en excursiones",
-    "untitled": "Viaje nuevo"
+    "untitled": "Viaje nuevo",
+    "groupPlaceholder": "p. ej. Los García, Equipo Patagonia",
+    "inGroup": "En el grupo"
   },
   "language": "Idioma",
   "common": {
@@ -84,7 +85,7 @@
     "dragHandle": "Arrastra para reordenar",
     "straightKm": "{{km}} km en línea recta",
     "deleteTrip": "Borrar este viaje",
-    "deleteTripConfirm": "¿Borrar este viaje y todas sus paradas para toda la familia? No se puede deshacer.",
+    "deleteTripConfirm": "¿Borrar este viaje y todas sus paradas para todo el grupo? No se puede deshacer.",
     "routing": "calculando ruta…",
     "routingCount_one": "Calculando {{count}} ruta…",
     "routingCount_other": "Calculando {{count}} rutas…",
@@ -337,7 +338,6 @@
     "dark": "oscuro"
   },
   "group": {
-    "none": "Todavía no estás en un grupo familiar.",
     "members": "Miembros",
     "you": "tú",
     "yourName": "Tu nombre",
@@ -349,18 +349,11 @@
     "statusInvited": "Invitado",
     "remove": "Quitar",
     "confirmRemove": "Sí, quitar",
-    "invite": "Invitar a alguien",
-    "inviteIntro": "Recibe un correo con un enlace para elegir su contraseña. Todos en el grupo pueden ver y editar todos los viajes.",
-    "nameOptional": "Nombre (opcional)",
-    "sendInvite": "Enviar invitación",
-    "inviteSent": "Invitación enviada a {{email}}.",
-    "added": "{{email}} ya tenía cuenta y se añadió al grupo.",
-    "resendHint": "¿No llega la invitación? Envíala de nuevo: quien aún no la aceptó recibe un enlace nuevo.",
     "onlyOwnerInvites": "Solo el propietario del grupo puede invitar.",
     "notConfigured": "Las invitaciones todavía no están configuradas en el servidor (falta SUPABASE_SERVICE_ROLE_KEY).",
-    "alreadyMember": "Esa persona ya está en el grupo.",
-    "badEmail": "Esa dirección de correo no parece válida.",
-    "inviteFailed": "No se pudo enviar la invitación."
+    "another": "Crea otro grupo, para otras personas con las que viajas.",
+    "leave": "Salir",
+    "confirmLeave": "Sí, salir"
   },
   "import": {
     "link": "Importar desde Google Timeline o GPX",
@@ -449,6 +442,52 @@
     "modeHint": {
       "simple": "Solo la ruta: lugares en orden y noches en cada uno",
       "detailed": "Todas las herramientas: arrastrar, excursiones, rutas y transporte"
+    }
+  },
+  "invite": {
+    "popupTitle": "Tienes una invitación",
+    "popupText": "{{inviter}} te invita a formar parte del grupo «{{group}}».",
+    "popupNote": "Todos en un grupo pueden ver y editar todos sus viajes.",
+    "someone": "Alguien",
+    "accept": "Aceptar",
+    "decline": "Rechazar",
+    "respondFailed": "No funcionó. Puede que hayan retirado la invitación; recarga e inténtalo de nuevo.",
+    "notAvailable": "Esta invitación caducó, fue retirada o ya se usó. Si tienes cuenta, inicia sesión; si no, pide una invitación nueva.",
+    "loadFailed": "No se pudo cargar la invitación. Recarga la página para intentarlo de nuevo.",
+    "otherAccount": "Has iniciado sesión como {{current}}, pero esta invitación es para {{email}}.",
+    "switchAccount": "Cerrar sesión y continuar",
+    "stay": "Seguir con esta cuenta",
+    "joinGroup": "{{inviter}} te invita al grupo «{{group}}».",
+    "joinBeta": "{{inviter}} te invita a probar la beta.",
+    "createAccount": "Crea tu cuenta para continuar.",
+    "signIn": "Inicia sesión para continuar.",
+    "createButton": "Crear cuenta",
+    "hasAccount": "Ya tienes una cuenta. Escribe su contraseña para entrar.",
+    "groupTitle": "Invitar a este grupo",
+    "groupIntro": "Recibe un correo con un enlace para crear una cuenta o iniciar sesión, y luego decide si se une. Todos en el grupo pueden ver y editar todos sus viajes.",
+    "betaTitle": "Invitar a la beta",
+    "betaIntro": "Para amigos que crearán sus propios grupos. Reciben una cuenta, pero no entran en ninguno de los tuyos.",
+    "send": "Enviar invitación",
+    "sending": "Enviando…",
+    "sent": "Invitación enviada a {{email}}.",
+    "resend": "Enviar de nuevo",
+    "revoke": "Retirar",
+    "status": {
+      "pending": "Pendiente",
+      "accepted": "Se unió",
+      "declined": "Rechazada",
+      "expired": "Caducada"
+    },
+    "errors": {
+      "invites_not_configured": "Las invitaciones todavía no están configuradas en el servidor (falta SUPABASE_SERVICE_ROLE_KEY).",
+      "mail_not_configured": "El correo todavía no está configurado en el servidor (faltan los datos SMTP).",
+      "mail_failed": "No se pudo enviar el correo. Inténtalo de nuevo en un momento.",
+      "already_member": "Esa persona ya está en el grupo.",
+      "has_account": "Esa persona ya tiene una cuenta.",
+      "bad_email": "Esa dirección de correo no parece válida.",
+      "too_many_invites": "Hoy ya enviaste muchas invitaciones. Inténtalo de nuevo mañana.",
+      "sent_just_now": "Acabas de enviar una invitación a esa dirección. Espera un par de minutos antes de enviar otra.",
+      "forbidden": "No puedes enviar esta invitación."
     }
   }
 }

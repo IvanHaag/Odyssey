@@ -42,7 +42,7 @@ export default async (req: Request) => {
       const [x, y] = near
       url.searchParams.set('viewbox', [x - 1.5, y + 1, x + 1.5, y - 1].join(','))
     }
-    const res = await fetch(url, { headers: { 'user-agent': 'Odyssey family trip planner' } })
+    const res = await fetch(url, { headers: { 'user-agent': 'Odyssey trip planner' } })
     if (!res.ok) return json({ error: 'upstream_error', status: res.status }, 502)
     const rows = (await res.json()) as { name?: string; display_name: string; lat: string; lon: string; type?: string }[]
     const results: GeocodeResult[] = rows.map((r) => ({
@@ -109,7 +109,7 @@ async function townAt(lng: number, lat: number, lang: string): Promise<string | 
   url.searchParams.set('zoom', '14')
   url.searchParams.set('accept-language', lang)
   try {
-    const res = await fetch(url, { headers: { 'user-agent': 'Odyssey family trip planner' }, signal: AbortSignal.timeout(2500) })
+    const res = await fetch(url, { headers: { 'user-agent': 'Odyssey trip planner' }, signal: AbortSignal.timeout(2500) })
     if (!res.ok) return null
     const a = ((await res.json()) as { address?: Record<string, string> }).address ?? {}
     const name = a.city ?? a.town ?? a.village ?? a.hamlet ?? a.municipality

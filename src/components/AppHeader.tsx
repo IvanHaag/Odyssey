@@ -18,7 +18,7 @@ export function BrandMark() {
   )
 }
 
-/** Top bar: brand, breadcrumbs (children), and the family, settings, theme, language and sign-out links. */
+/** Top bar: brand, breadcrumbs (children), and the groups, settings, theme, language and sign-out links. */
 export function AppHeader({ children }: { children?: ReactNode }) {
   const { t } = useTranslation()
   return (

@@ -156,7 +156,7 @@ export function useReorderStops(tripId: string) {
   })
 }
 
-/** First run: the creator becomes the group's owner (trigger on groups). */
+/** The creator becomes the group's owner (trigger on groups). */
 export function useCreateGroup() {
   const qc = useQueryClient()
   return useMutation({
@@ -164,7 +164,9 @@ export function useCreateGroup() {
       const { data } = await supabase.auth.getUser()
       if (!data.user) throw new Error('Not signed in')
       // No .select(): the new row is only readable once the owner trigger has added the membership.
-      check(await supabase.from('groups').insert({ name, created_by: data.user.id }))
+      const id = crypto.randomUUID()
+      check(await supabase.from('groups').insert({ id, name, created_by: data.user.id }))
+      return id
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: keys.groups }),
   })

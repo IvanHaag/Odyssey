@@ -30,7 +30,7 @@ const RAIL_PROFILES = ['tgv_all', 'non_tgv', 'all_tracks']
 const STATION_TIMEOUT_MS = 2500
 // Half the side of the box searched for a station, in degrees of latitude (~30 km).
 const STATION_BOX_DEG = 0.27
-const UA = 'Odyssey family trip planner'
+const UA = 'Odyssey trip planner'
 
 type LngLat = [number, number]
 type Line = { type: 'LineString'; coordinates: number[][] }

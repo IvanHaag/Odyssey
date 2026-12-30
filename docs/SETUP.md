@@ -56,6 +56,7 @@ Everyone else joins by invite, from **Groups** (top bar):
 
 - **Invite to the beta** (admin only): the person gets an account and creates their own groups. They don't join any of yours.
 - **Invite to this group** (the group's owner): the person creates an account or signs in, then a popup asks whether they want to join.
+- **Beta log** (admin only): how many people have an account, and the invites other people have sent.
 
 Links go to `/join?code=…`, work for 14 days, and can be sent again or withdrawn. "Forgot password?" sends a reset link to `/set-password`, which only works if the site's URL is in **Redirect URLs** (above).
 

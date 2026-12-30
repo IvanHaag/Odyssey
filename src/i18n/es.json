@@ -480,7 +480,8 @@
       "pending": "Pendiente",
       "accepted": "Se unió",
       "declined": "Rechazada",
-      "expired": "Caducada"
+      "expired": "Caducada",
+      "revoked": "Retirada"
     },
     "errors": {
       "invites_not_configured": "Las invitaciones todavía no están configuradas en el servidor (falta SUPABASE_SERVICE_ROLE_KEY).",
@@ -493,5 +494,17 @@
       "sent_just_now": "Acabas de enviar una invitación a esa dirección. Espera un par de minutos antes de enviar otra.",
       "forbidden": "No puedes enviar esta invitación."
     }
+  },
+  "betaLog": {
+    "title": "Registro de la beta",
+    "accounts_one": "{{count}} persona tiene cuenta",
+    "accounts_other": "{{count}} personas tienen cuenta",
+    "waiting_one": "{{count}} con invitación y sin cuenta todavía",
+    "waiting_other": "{{count}} con invitación y sin cuenta todavía",
+    "others": "Invitaciones enviadas por otras personas",
+    "none": "Nadie más ha enviado invitaciones todavía.",
+    "toGroup": "{{inviter}} le invitó a un grupo",
+    "toBeta": "{{inviter}} le invitó a la app",
+    "hasAccount": "Tiene cuenta"
   }
 }

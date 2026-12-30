@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 import { AppHeader } from '../components/AppHeader'
+import { BetaLog } from '../components/BetaLog'
 import { CreateGroup } from '../components/CreateGroup'
 import { InviteSection } from '../components/InviteSection'
 import { useGroups } from '../lib/api'
@@ -63,6 +64,7 @@ export function GroupPage() {
         )}
         {groups.isSuccess && <CreateGroup intro={t(group ? 'group.another' : 'trips.noGroup')} onCreated={show} />}
         {isAdmin && <InviteSection groupId={null} />}
+        {isAdmin && <BetaLog />}
       </main>
     </div>
   )

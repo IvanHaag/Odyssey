@@ -41,6 +41,7 @@ export function useInviteInfo(code: string) {
 export const signUpWithInvite = (input: { code: string; name: string; password: string }) =>
   api<{ ok: true }>('', post({ action: 'signup', ...input }))
 
+const betaLogKey = ['betaLog'] as const
 const sentKey = (groupId: string | null) => ['sentInvites', groupId] as const
 
 /** Invites sent for a group, or to the beta when groupId is null. */
@@ -66,7 +67,8 @@ export function useSendInvite(groupId: string | null) {
       const { data } = await supabase.auth.getSession()
       return api<{ ok: true }>('', post({ action: 'send', group_id: groupId, email, lang: i18n.resolvedLanguage }, data.session?.access_token))
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: sentKey(groupId) }),
+    onSuccess: () =>
+      Promise.all([qc.invalidateQueries({ queryKey: sentKey(groupId) }), qc.invalidateQueries({ queryKey: betaLogKey })]),
   })
 }
 
@@ -77,7 +79,8 @@ export function useRevokeInvite(groupId: string | null) {
       const { error } = await supabase.rpc('revoke_invite', { invite_id: id })
       if (error) throw new Error(error.message)
     },
-    onSettled: () => qc.invalidateQueries({ queryKey: sentKey(groupId) }),
+    onSettled: () =>
+      Promise.all([qc.invalidateQueries({ queryKey: sentKey(groupId) }), qc.invalidateQueries({ queryKey: betaLogKey })]),
   })
 }
 
@@ -108,6 +111,31 @@ export function useRespondToInvite() {
         qc.invalidateQueries({ queryKey: keys.trips }),
         qc.invalidateQueries({ queryKey: ['members'] }),
       ]),
+  })
+}
+
+export type LoggedInvite = {
+  id: string
+  email: string
+  inviter_name: string | null
+  to_group: boolean
+  mine: boolean
+  status: SentInvite['status'] | 'revoked'
+  sent_at: string
+  has_account: boolean
+}
+
+/** Everyone's invites and the number of accounts. Empty for anyone but the beta admins. */
+export function useBetaLog() {
+  return useQuery({
+    queryKey: betaLogKey,
+    queryFn: async () => {
+      const [counts, invites] = await Promise.all([supabase.rpc('beta_counts'), supabase.rpc('beta_log')])
+      const error = counts.error ?? invites.error
+      if (error) throw new Error(error.message)
+      const { accounts, waiting } = (counts.data as { accounts: number; waiting: number }[])[0] ?? { accounts: 0, waiting: 0 }
+      return { accounts, waiting, invites: invites.data as LoggedInvite[] }
+    },
   })
 }
 

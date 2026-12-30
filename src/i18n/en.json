@@ -480,7 +480,8 @@
       "pending": "Waiting",
       "accepted": "Joined",
       "declined": "Declined",
-      "expired": "Expired"
+      "expired": "Expired",
+      "revoked": "Withdrawn"
     },
     "errors": {
       "invites_not_configured": "Invites are not set up on the server yet (SUPABASE_SERVICE_ROLE_KEY is missing).",
@@ -493,5 +494,17 @@
       "sent_just_now": "An invite was sent to that address a moment ago. Wait a couple of minutes before sending another.",
       "forbidden": "You are not allowed to send this invite."
     }
+  },
+  "betaLog": {
+    "title": "Beta log",
+    "accounts_one": "{{count}} person has an account",
+    "accounts_other": "{{count}} people have an account",
+    "waiting_one": "{{count}} invited without one yet",
+    "waiting_other": "{{count}} invited without one yet",
+    "others": "Invites sent by other people",
+    "none": "Nobody else has sent an invite yet.",
+    "toGroup": "Invited to a group by {{inviter}}",
+    "toBeta": "Invited to the app by {{inviter}}",
+    "hasAccount": "Has an account"
   }
 }
